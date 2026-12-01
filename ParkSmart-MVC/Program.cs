@@ -1,16 +1,29 @@
 using ParkSmart_MVC.Data;
+using ParkSmart_MVC.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Database (SQL Server)
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 // Identity with roles (Admin / Attendant / Customer)
+builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
+        options.SignIn.RequireConfirmedAccount = false)
+    .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
+
 builder.Services.AddControllersWithViews();
+builder.Services.AddSignalR();
+
+// Services (uncomment each one when its owner pushes it)
+// builder.Services.AddScoped<ISlotService, SlotService>();               // Mohamed Khaled
+// builder.Services.AddScoped<IReservationService, ReservationService>(); // Kamel
+// builder.Services.AddScoped<IPricingService, PricingService>();         // Mostafa Amin
+// builder.Services.AddHostedService<ReservationExpiryService>();         // Kamel
 
 var app = builder.Build();
 
@@ -27,6 +40,7 @@ else
 app.UseHttpsRedirection();
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
@@ -38,5 +52,9 @@ app.MapControllerRoute(
 
 app.MapRazorPages()
    .WithStaticAssets();
+
+// app.MapHub<ParkingHub>("/parkingHub");   // Mohamed Khaled
+
+// await SeedData.InitializeAsync(app.Services);   // Yousef (roles + demo data)
 
 app.Run();
