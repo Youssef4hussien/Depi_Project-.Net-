@@ -12,7 +12,7 @@ using ParkSmart_MVC.Data;
 namespace ParkSmart_MVC.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261103231823_InitialCreate")]
+    [Migration("20261203092544_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -20,7 +20,7 @@ namespace ParkSmart_MVC.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "9.0.23")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);

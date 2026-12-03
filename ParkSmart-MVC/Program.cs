@@ -55,6 +55,6 @@ app.MapRazorPages()
 
 // app.MapHub<ParkingHub>("/parkingHub");   // Mohamed Khaled
 
-// await SeedData.InitializeAsync(app.Services);   // Yousef (roles + demo data)
+await SeedData.InitializeAsync(app.Services);   // Yousef (roles + demo data)
 
 app.Run();
