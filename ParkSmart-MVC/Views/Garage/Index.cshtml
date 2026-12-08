@@ -1,0 +1,42 @@
+@model List<Garage>
+@{
+    ViewData["Title"] = "Garages";
+}
+
+<div class="ps-page-head">
+    <div>
+        <h2>Garages</h2>
+        <p>All garages in the system, with their floors and parking spots.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">+ Add garage</a>
+</div>
+
+@if (TempData["Success"] is string message)
+{
+    <div class="alert alert-success">@message</div>
+}
+<div class="ps-card">
+    <table class="ps-table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>City</th>
+                <th>Floors</th>
+                <th>Spots</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var garage in Model)
+            {
+                <tr>
+                    <td>@garage.Name</td>
+                    <td>@garage.City</td>
+                    <td>@garage.Floors.Count</td>
+                    <td>@garage.Floors.SelectMany(f => f.Sections).SelectMany(s => s.Slots).Count()</td>
+                    <td>@(garage.IsActive ? "Active" : "Inactive")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ParkSmart_MVC.Data;
 using ParkSmart_MVC.Models;
+using ParkSmart_MVC.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -36,6 +37,7 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddSignalR();
 
 // Services (uncomment each one when its owner pushes it)
+builder.Services.AddScoped<IGarageService, GarageService>();       // Ammar
 // builder.Services.AddScoped<ISlotService, SlotService>();               // Mohamed Khaled
 // builder.Services.AddScoped<IReservationService, ReservationService>(); // Kamel
 // builder.Services.AddScoped<IPricingService, PricingService>();         // Mostafa Amin
