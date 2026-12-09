@@ -1,0 +1,249 @@
+﻿@using ParkSmart_MVC.Models
+@using ParkSmart_MVC.Services
+@model List<SlotBoardItemDto>
+@{
+    ViewData["Title"] = "Live board";
+    var garages = ViewBag.Garages as List<Garage> ?? new List<Garage>();
+    int? selectedGarageId = ViewBag.SelectedGarageId;
+    int? selectedFloorId = ViewBag.SelectedFloorId;
+    SlotStatus? selectedStatus = ViewBag.SelectedStatus;
+
+    var totalCount = Model.Count;
+    var availableCount = Model.Count(x => x.Status == SlotStatus.Available);
+    var reservedCount = Model.Count(x => x.Status == SlotStatus.Reserved);
+    var occupiedCount = Model.Count(x => x.Status == SlotStatus.Occupied);
+    var oosCount = Model.Count(x => x.Status == SlotStatus.OutOfService);
+
+    var canManage = User.IsInRole("Admin") || User.IsInRole("Attendant");
+}
+
+<div class="ps-page-head">
+    <div>
+        <h2>Live Parking Board</h2>
+        <p>Real-time slot availability across garages, floors, and sections.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <span id="signalrStatus" class="ps-status available">Live connected</span>
+    </div>
+</div>
+
+<div class="ps-stat-row">
+    <div class="ps-stat">
+        <div class="ps-stat-value" id="stat-total">@totalCount</div>
+        <div class="ps-stat-label">Total slots</div>
+    </div>
+    <div class="ps-stat">
+        <div class="ps-stat-value" id="stat-available">@availableCount</div>
+        <div class="ps-stat-label">Available</div>
+    </div>
+    <div class="ps-stat">
+        <div class="ps-stat-value" id="stat-reserved">@reservedCount</div>
+        <div class="ps-stat-label">Reserved</div>
+    </div>
+    <div class="ps-stat">
+        <div class="ps-stat-value" id="stat-occupied">@occupiedCount</div>
+        <div class="ps-stat-label">Occupied</div>
+    </div>
+    <div class="ps-stat">
+        <div class="ps-stat-value" id="stat-outofservice">@oosCount</div>
+        <div class="ps-stat-label">Out of service</div>
+    </div>
+</div>
+
+<div class="ps-card mb-4">
+    <form method="get" asp-action="Board" asp-controller="Dashboard" class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label for="garageId" class="form-label">Garage</label>
+            <select id="garageId" name="garageId" class="form-select">
+                <option value="">All garages</option>
+                @foreach (var g in garages)
+                {
+                    <option value="@g.Id" selected="@(selectedGarageId == g.Id)">@g.Name</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-md-4">
+            <label for="status" class="form-label">Status</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">All statuses</option>
+                @foreach (SlotStatus st in Enum.GetValues(typeof(SlotStatus)))
+                {
+                    <option value="@st" selected="@(selectedStatus == st)">@st</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary w-100">Filter</button>
+            <a asp-action="Board" asp-controller="Dashboard" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="ps-card">
+    <div class="ps-legend">
+        <span class="ps-status available">Available</span>
+        <span class="ps-status reserved">Reserved</span>
+        <span class="ps-status occupied">Occupied</span>
+        <span class="ps-status outofservice">OutOfService</span>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <p class="text-muted mb-0">No parking slots match the selected filter.</p>
+    }
+    else
+    {
+        var groupedByFloor = Model
+            .GroupBy(s => new { s.GarageName, s.FloorName, s.FloorNumber })
+            .OrderBy(g => g.Key.GarageName)
+            .ThenBy(g => g.Key.FloorNumber);
+
+        foreach (var floorGroup in groupedByFloor)
+        {
+            <div class="mb-4">
+                <h3 class="ps-card-title">@floorGroup.Key.GarageName — @floorGroup.Key.FloorName</h3>
+
+                @foreach (var secGroup in floorGroup.GroupBy(x => x.SectionName).OrderBy(x => x.Key))
+                {
+                    <div class="mb-3">
+                        <div class="fw-semibold mb-2">Section @secGroup.Key</div>
+                        <div class="ps-spot-grid">
+                            @foreach (var slot in secGroup)
+                            {
+                                var statusCss = slot.Status.ToString().ToLowerInvariant();
+                                <div id="slot-@slot.SlotId"
+                                     class="ps-spot @statusCss"
+                                     data-slot-id="@slot.SlotId"
+                                     data-status="@statusCss"
+                                     title="@($"{slot.SlotNumber} • {slot.SlotType} • {slot.Status}" + (string.IsNullOrEmpty(slot.PlateNumber) ? "" : $" • {slot.PlateNumber}"))">
+                                    <span>@slot.SlotNumber</span>
+                                    <small class="spot-status-label">@slot.Status</small>
+                                    @if (!string.IsNullOrWhiteSpace(slot.PlateNumber))
+                                    {
+                                        <small class="spot-plate">@slot.PlateNumber</small>
+                                    }
+                                    else
+                                    {
+                                        <small class="spot-plate">@slot.SlotType</small>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+
+    @if (canManage && Model.Any())
+    {
+        <hr />
+        <h3 class="ps-card-title">Quick Status Update</h3>
+        <form asp-action="ChangeStatus" asp-controller="Session" method="post" class="row g-3 align-items-end">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="garageId" value="@selectedGarageId" />
+            <input type="hidden" name="floorId" value="@selectedFloorId" />
+
+            <div class="col-md-5">
+                <label for="quickSlotId" class="form-label">Slot</label>
+                <select id="quickSlotId" name="slotId" class="form-select" required>
+                    @foreach (var s in Model)
+                    {
+                        <option value="@s.SlotId">@s.GarageName - @s.FloorName - @s.SlotNumber (@s.Status)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label for="newStatus" class="form-label">New status</label>
+                <select id="newStatus" name="newStatus" class="form-select">
+                    @foreach (SlotStatus st in Enum.GetValues(typeof(SlotStatus)))
+                    {
+                        <option value="@st">@st</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-outline-secondary w-100">Update status</button>
+            </div>
+        </form>
+    }
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+    <script>
+        (function() {
+            const badge = document.getElementById("signalrStatus");
+
+            function recountStats() {
+                const spots = document.querySelectorAll(".ps-spot[data-slot-id]");
+                let available = 0, reserved = 0, occupied = 0, oos = 0;
+
+                spots.forEach(el => {
+                    const st = (el.getAttribute("data-status") || "").toLowerCase();
+                    if (st === "available") available++;
+                    else if (st === "reserved") reserved++;
+                    else if (st === "occupied") occupied++;
+                    else if (st === "outofservice") oos++;
+                });
+
+                const elAvail = document.getElementById("stat-available");
+                const elRes = document.getElementById("stat-reserved");
+                const elOcc = document.getElementById("stat-occupied");
+                const elOos = document.getElementById("stat-outofservice");
+
+                if (elAvail) elAvail.textContent = available;
+                if (elRes) elRes.textContent = reserved;
+                if (elOcc) elOcc.textContent = occupied;
+                if (elOos) elOos.textContent = oos;
+            }
+
+            const connection = new signalR.HubConnectionBuilder()
+                .withUrl("/parkingHub")
+                .withAutomaticReconnect()
+                .build();
+
+            connection.on("SlotUpdated", function(slotId, newStatus, slotNumber, plateNumber) {
+                const spot = document.getElementById("slot-" + slotId);
+                if (!spot) return;
+
+                const normalizedStatus = (newStatus || "").toLowerCase();
+                spot.classList.remove("available", "reserved", "occupied", "outofservice");
+                if (normalizedStatus) {
+                    spot.classList.add(normalizedStatus);
+                    spot.setAttribute("data-status", normalizedStatus);
+                }
+
+                const labelEl = spot.querySelector(".spot-status-label");
+                if (labelEl) labelEl.textContent = newStatus;
+
+                const plateEl = spot.querySelector(".spot-plate");
+                if (plateEl) {
+                    if (plateNumber) plateEl.textContent = plateNumber;
+                    else if (normalizedStatus === "available") plateEl.textContent = "Available";
+                }
+
+                recountStats();
+            });
+
+            connection.start()
+                .then(() => {
+                    if (badge) {
+                        badge.textContent = "Live connected";
+                        badge.className = "ps-status available";
+                    }
+                })
+                .catch(err => {
+                    console.error("SignalR error:", err);
+                    if (badge) {
+                        badge.textContent = "Offline mode";
+                        badge.className = "ps-status outofservice";
+                    }
+                });
+        })();
+    </script>
+}

@@ -1,0 +1,167 @@
+﻿@using ParkSmart_MVC.Models
+@using ParkSmart_MVC.Services
+@model List<ActiveSessionItemDto>
+@{
+    ViewData["Title"] = "Entry & exit";
+    var garages = ViewBag.Garages as List<Garage> ?? new List<Garage>();
+    var availableSlots = ViewBag.AvailableSlots as List<ParkingSlot> ?? new List<ParkingSlot>();
+    int? selectedGarageId = ViewBag.SelectedGarageId;
+    string? plateSearch = ViewBag.PlateSearch;
+    SlotType? selectedSlotType = ViewBag.SelectedSlotType;
+}
+
+<div class="ps-page-head">
+    <div>
+        <h2>Gate Sessions — Check-In & Check-Out</h2>
+        <p>Record vehicle entry into available slots and close active sessions on exit.</p>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="ps-card h-100">
+            <h3 class="ps-card-title">Vehicle Check-In</h3>
+            <form asp-action="CheckIn" asp-controller="Session" method="post" class="row g-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="garageId" value="@selectedGarageId" />
+                <input type="hidden" name="plateSearch" value="@plateSearch" />
+
+                <div class="col-md-6">
+                    <label for="plateNumber" class="form-label">Plate number</label>
+                    <input id="plateNumber" name="plateNumber" type="text" class="form-control" placeholder="e.g. ABC 1234" required />
+                </div>
+
+                <div class="col-md-6">
+                    <label for="slotId" class="form-label">Available slot</label>
+                    <select id="slotId" name="slotId" class="form-select" required>
+                        @if (!availableSlots.Any())
+                        {
+                            <option value="">No available slots</option>
+                        }
+                        else
+                        {
+                            @foreach (var slot in availableSlots)
+                            {
+                                <option value="@slot.Id">
+                                    @slot.SlotNumber (@slot.SlotType) — @slot.Section?.Floor?.Name
+                                </option>
+                            }
+                        }
+                    </select>
+                </div>
+
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary w-100" @(availableSlots.Any() ? null : "disabled")>
+                        Confirm Check-In
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="ps-card h-100">
+            <h3 class="ps-card-title">Filter Active Sessions</h3>
+            <form method="get" asp-action="Index" asp-controller="Session" class="row g-3">
+                <div class="col-md-5">
+                    <label for="filterGarageId" class="form-label">Garage</label>
+                    <select id="filterGarageId" name="garageId" class="form-select">
+                        <option value="">All garages</option>
+                        @foreach (var g in garages)
+                        {
+                            <option value="@g.Id" selected="@(selectedGarageId == g.Id)">@g.Name</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label for="filterSlotType" class="form-label">Slot type</label>
+                    <select id="filterSlotType" name="slotType" class="form-select">
+                        <option value="">All types</option>
+                        @foreach (SlotType t in Enum.GetValues(typeof(SlotType)))
+                        {
+                            <option value="@t" selected="@(selectedSlotType == t)">@t</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label for="plateSearch" class="form-label">Plate</label>
+                    <input id="plateSearch" name="plateSearch" type="text" class="form-control" value="@plateSearch" placeholder="Search..." />
+                </div>
+
+                <div class="col-12 d-flex gap-2">
+                    <button type="submit" class="btn btn-outline-secondary w-100">Apply filter</button>
+                    <a asp-action="Index" asp-controller="Session" class="btn btn-outline-secondary">Clear</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="ps-card">
+    <h3 class="ps-card-title">Active Sessions (@Model.Count)</h3>
+
+    @if (!Model.Any())
+    {
+        <p class="text-muted mb-0">No active parking sessions right now.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="ps-table">
+                <thead>
+                    <tr>
+                        <th>Plate</th>
+                        <th>Slot</th>
+                        <th>Location</th>
+                        <th>Entry time</th>
+                        <th>Duration</th>
+                        <th>Check-out</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        var duration = DateTime.UtcNow - item.EntryTime;
+                        var durationText = $"{(int)duration.TotalHours}h {duration.Minutes}m";
+                        <tr>
+                            <td class="fw-bold">@item.PlateNumber</td>
+                            <td>
+                                <span class="ps-status occupied">@item.SlotNumber</span>
+                                <small class="text-muted ms-1">@item.SlotType</small>
+                            </td>
+                            <td>@item.GarageName — @item.FloorName (@item.SectionName)</td>
+                            <td>@item.EntryTime.ToLocalTime().ToString("g")</td>
+                            <td>@durationText</td>
+                            <td>
+                                <form asp-action="CheckOut" asp-controller="Session" method="post" class="d-flex gap-2 align-items-center">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="slotId" value="@item.SlotId" />
+                                    <input type="hidden" name="garageId" value="@selectedGarageId" />
+                                    <input type="hidden" name="plateSearch" value="@plateSearch" />
+                                    <select name="paymentMethod" class="form-select form-select-sm" style="width: auto;">
+                                        @foreach (PaymentMethod pm in Enum.GetValues(typeof(PaymentMethod)))
+                                        {
+                                            <option value="@pm">@pm</option>
+                                        }
+                                    </select>
+                                    <button type="submit" class="btn btn-primary btn-sm">Check-Out</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

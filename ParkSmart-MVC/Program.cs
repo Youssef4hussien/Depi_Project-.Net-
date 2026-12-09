@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ParkSmart_MVC.Data;
+using ParkSmart_MVC.Hubs;
 using ParkSmart_MVC.Models;
+using ParkSmart_MVC.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,15 +16,15 @@ builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 // Identity with roles (Admin / Attendant / Customer)
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
-    {
-        options.SignIn.RequireConfirmedAccount = false;
-        options.User.RequireUniqueEmail = true;
-        options.Password.RequiredLength = 6;
-        options.Password.RequireDigit = true;
-        options.Password.RequireLowercase = true;
-        options.Password.RequireUppercase = true;
-        options.Password.RequireNonAlphanumeric = false;
-    })
+{
+    options.SignIn.RequireConfirmedAccount = false;
+    options.User.RequireUniqueEmail = true;
+    options.Password.RequiredLength = 6;
+    options.Password.RequireDigit = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireNonAlphanumeric = false;
+})
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
 
@@ -36,7 +38,7 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddSignalR();
 
 // Services (uncomment each one when its owner pushes it)
-// builder.Services.AddScoped<ISlotService, SlotService>();               // Mohamed Khaled
+ builder.Services.AddScoped<ISlotService, SlotService>();               // Mohamed Khaled
 // builder.Services.AddScoped<IReservationService, ReservationService>(); // Kamel
 // builder.Services.AddScoped<IPricingService, PricingService>();         // Mostafa Amin
 // builder.Services.AddHostedService<ReservationExpiryService>();         // Kamel
@@ -66,10 +68,10 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+app.MapHub<ParkingHub>("/parkingHub");
+
 app.MapRazorPages()
    .WithStaticAssets();
-
-// app.MapHub<ParkingHub>("/parkingHub");   // Mohamed Khaled
 
 await SeedData.InitializeAsync(app.Services);
 
