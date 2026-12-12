@@ -1,0 +1,35 @@
+@{
+    ViewData["Title"] = "Dev: live events";
+    var garageId = (int)ViewBag.GarageId;
+}
+
+<div class="ps-card">
+    <h3 class="ps-card-title">SignalR live events (garage @garageId)</h3>
+    <p id="state" class="text-secondary">Connecting...</p>
+    <pre id="log" style="max-height:420px;overflow:auto;margin:0"></pre>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+    <script>
+        const garageId = @garageId;
+        const log = document.getElementById("log");
+        const state = document.getElementById("state");
+        const add = (text) => { log.textContent = new Date().toLocaleTimeString() + "  " + text + "\n" + log.textContent; };
+
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/parkingHub")
+            .withAutomaticReconnect()
+            .build();
+
+        connection.on("SlotStatusChanged", d => add("SlotStatusChanged: " + JSON.stringify(d)));
+        connection.on("CountersUpdated", d => add("CountersUpdated: available=" + d.available + " reserved=" + d.reserved + " occupied=" + d.occupied + " outOfService=" + d.outOfService));
+
+        connection.onreconnected(() => connection.invoke("JoinGarage", garageId));
+
+        connection.start()
+            .then(() => connection.invoke("JoinGarage", garageId))
+            .then(() => { state.textContent = "Connected. Change a spot status in another tab."; })
+            .catch(err => { state.textContent = "Connection failed: " + err; });
+    </script>
+}

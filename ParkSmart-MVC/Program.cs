@@ -1,7 +1,10 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using ParkSmart_MVC.BackgroundServices;
 using ParkSmart_MVC.Data;
+using ParkSmart_MVC.Hubs;
 using ParkSmart_MVC.Models;
+using ParkSmart_MVC.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -35,11 +38,13 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddControllersWithViews();
 builder.Services.AddSignalR();
 
-// Services (uncomment each one when its owner pushes it)
-// builder.Services.AddScoped<ISlotService, SlotService>();               // Mohamed Khaled
-// builder.Services.AddScoped<IReservationService, ReservationService>(); // Kamel
-// builder.Services.AddScoped<IPricingService, PricingService>();         // Mostafa Amin
-// builder.Services.AddHostedService<ReservationExpiryService>();         // Kamel
+// Business services
+builder.Services.Configure<ReservationOptions>(builder.Configuration.GetSection(ReservationOptions.Section));
+builder.Services.AddScoped<ISlotService, SlotService>();
+builder.Services.AddScoped<IPricingService, PricingService>();
+builder.Services.AddScoped<IReservationService, ReservationService>();
+builder.Services.AddScoped<ISessionService, SessionService>();
+builder.Services.AddHostedService<ReservationExpiryService>();
 
 var app = builder.Build();
 
@@ -69,7 +74,7 @@ app.MapControllerRoute(
 app.MapRazorPages()
    .WithStaticAssets();
 
-// app.MapHub<ParkingHub>("/parkingHub");   // Mohamed Khaled
+app.MapHub<ParkingHub>("/parkingHub");
 
 await SeedData.InitializeAsync(app.Services);
 
