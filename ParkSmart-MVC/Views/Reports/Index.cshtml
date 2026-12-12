@@ -1,0 +1,107 @@
+@model ReportsViewModel
+@{
+    ViewData["Title"] = "Reports";
+    var r = Model.Report;
+    var maxRevenue = r.RevenueByDay.Any() ? r.RevenueByDay.Max(x => x.Total) : 0m;
+    var maxSessions = r.PeakHours.Any() ? r.PeakHours.Max(x => x.Sessions) : 0;
+    var showDayLabels = r.RevenueByDay.Count <= 16;
+}
+
+@section Head {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+<div class="ps-page-head">
+    <div>
+        <h2>Reports</h2>
+        <p>Revenue, occupancy and busy hours.</p>
+    </div>
+</div>
+
+<div class="ps-card mb-4">
+    <form method="get" asp-action="Index" class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label" for="start">From</label>
+            <input id="start" name="start" type="date" class="form-control" value="@r.From.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="end">To</label>
+            <input id="end" name="end" type="date" class="form-control" value="@r.To.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="garageId">Garage</label>
+            <select id="garageId" name="garageId" class="form-select">
+                <option value="">All garages</option>
+                @foreach (var g in Model.Garages)
+                {
+                    <option value="@g.Id" selected="@(r.GarageId == g.Id)">@g.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Apply</button></div>
+    </form>
+</div>
+
+<div class="ps-stat-row">
+    <div class="ps-stat"><div class="ps-stat-value">@r.TotalRevenue.ToString("0.##")</div><div class="ps-stat-label">Revenue (EGP)</div></div>
+    <div class="ps-stat"><div class="ps-stat-value">@r.InvoiceCount</div><div class="ps-stat-label">Invoices</div></div>
+    <div class="ps-stat"><div class="ps-stat-value">@r.AverageInvoice.ToString("0.##")</div><div class="ps-stat-label">Average invoice (EGP)</div></div>
+    <div class="ps-stat"><div class="ps-stat-value">@r.OccupancyPercent.ToString("0.#")%</div><div class="ps-stat-label">Occupancy now (@r.TotalSpots spots)</div></div>
+    <div class="ps-stat"><div class="ps-stat-value">@r.ActiveReservations</div><div class="ps-stat-label">Active reservations now</div></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="ps-card h-100">
+            <h3 class="ps-card-title">Revenue by day (EGP)</h3>
+            <div class="ps-chart">
+                @foreach (var d in r.RevenueByDay)
+                {
+                    var pct = maxRevenue > 0 ? (int)Math.Round(100m * d.Total / maxRevenue) : 0;
+                    <div class="ps-chart-col" title="@d.Date.ToString("d MMM"): EGP @d.Total.ToString("0.##") (@d.Invoices invoices)">
+                        <div class="ps-chart-value">@(d.Total > 0 ? d.Total.ToString("0.##") : "")</div>
+                        <div class="ps-chart-fill" style="height:@(pct)%"></div>
+                        @if (showDayLabels)
+                        {
+                            <div class="ps-chart-label">@d.Date.ToString("d/M")</div>
+                        }
+                    </div>
+                }
+            </div>
+            @if (r.InvoiceCount == 0)
+            {
+                <p class="text-secondary mt-3 mb-0">No invoices in this period.</p>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="ps-card h-100">
+            <h3 class="ps-card-title">Reservations in this period</h3>
+            <div class="ps-outcome"><span>Completed</span><strong>@r.CompletedReservations</strong></div>
+            <div class="ps-outcome"><span>Cancelled</span><strong>@r.CancelledReservations</strong></div>
+            <div class="ps-outcome"><span>Expired (no-show)</span><strong>@r.ExpiredReservations</strong></div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="ps-card">
+            <h3 class="ps-card-title">Peak hours (vehicles checked in, by hour of day)</h3>
+            <div class="ps-chart">
+                @foreach (var h in r.PeakHours)
+                {
+                    var pct = maxSessions > 0 ? (int)Math.Round(100.0 * h.Sessions / maxSessions) : 0;
+                    <div class="ps-chart-col" title="@h.Hour:00 - @h.Sessions check-ins">
+                        <div class="ps-chart-value">@(h.Sessions > 0 ? h.Sessions.ToString() : "")</div>
+                        <div class="ps-chart-fill peak" style="height:@(pct)%"></div>
+                        <div class="ps-chart-label">@h.Hour</div>
+                    </div>
+                }
+            </div>
+            @if (maxSessions == 0)
+            {
+                <p class="text-secondary mt-3 mb-0">No check-ins in this period.</p>
+            }
+        </div>
+    </div>
+</div>

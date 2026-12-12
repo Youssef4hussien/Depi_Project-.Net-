@@ -1,0 +1,235 @@
+@model ManageGarageViewModel
+@{
+    ViewData["Title"] = Model.Structure.Name;
+    var garageId = Model.Structure.Id;
+    var sectionOptions = Model.Structure.Floors
+        .SelectMany(f => f.Sections.Select(sec => new { sec.Id, Label = f.Name + " / Section " + sec.Name }))
+        .ToList();
+    var typeNames = Enum.GetValues<SlotType>();
+    var statusNames = Enum.GetValues<SlotStatus>();
+}
+
+@section Head {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+<partial name="_Alerts" />
+
+<div class="ps-page-head">
+    <div>
+        <h2>@Model.Structure.Name</h2>
+        <p>Configure floors, sections and spots. <a asp-action="Index">Back to garages</a></p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#addFloor">Add floor</button>
+        <button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#addSection">Add section</button>
+        <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#addSpots">New spots</button>
+    </div>
+</div>
+
+<div class="collapse mb-3" id="addFloor">
+    <div class="ps-card">
+        <h3 class="ps-card-title">Add floor</h3>
+        <form asp-action="AddFloor" method="post" class="row g-3 align-items-end">
+            <input type="hidden" name="garageId" value="@garageId" />
+            <div class="col-sm-3"><label class="form-label" for="floorNumber">Floor number</label><input id="floorNumber" name="floorNumber" type="number" class="form-control" value="1" /></div>
+            <div class="col-sm-5"><label class="form-label" for="floorName">Name</label><input id="floorName" name="name" class="form-control" placeholder="Ground floor" required maxlength="50" /></div>
+            <div class="col-sm-4"><button type="submit" class="btn btn-primary">Add floor</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="collapse mb-3" id="addSection">
+    <div class="ps-card">
+        <h3 class="ps-card-title">Add section</h3>
+        @if (!Model.Structure.Floors.Any())
+        {
+            <p class="text-secondary mb-0">Add a floor first.</p>
+        }
+        else
+        {
+            <form asp-action="AddSection" method="post" class="row g-3 align-items-end">
+                <input type="hidden" name="garageId" value="@garageId" />
+                <div class="col-sm-5">
+                    <label class="form-label" for="sectionFloor">Floor</label>
+                    <select id="sectionFloor" name="floorId" class="form-select">
+                        @foreach (var f in Model.Structure.Floors)
+                        {
+                            <option value="@f.Id">@f.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-sm-3"><label class="form-label" for="sectionName">Section name</label><input id="sectionName" name="name" class="form-control" placeholder="A" required maxlength="20" /></div>
+                <div class="col-sm-4"><button type="submit" class="btn btn-primary">Add section</button></div>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="collapse mb-3" id="addSpots">
+    <div class="ps-card">
+        <h3 class="ps-card-title">New spots</h3>
+        @if (!sectionOptions.Any())
+        {
+            <p class="text-secondary mb-0">Add a floor and a section first.</p>
+        }
+        else
+        {
+            <form asp-action="AddSlots" method="post" class="row g-3 align-items-end">
+                <input type="hidden" name="garageId" value="@garageId" />
+                <div class="col-md-4">
+                    <label class="form-label" for="spotSection">Section</label>
+                    <select id="spotSection" name="sectionId" class="form-select">
+                        @foreach (var opt in sectionOptions)
+                        {
+                            <option value="@opt.Id">@opt.Label</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2"><label class="form-label" for="spotPrefix">Prefix</label><input id="spotPrefix" name="prefix" class="form-control" value="A-" maxlength="10" /></div>
+                <div class="col-md-2"><label class="form-label" for="spotFrom">From</label><input id="spotFrom" name="fromNumber" type="number" class="form-control" value="1" min="0" /></div>
+                <div class="col-md-2"><label class="form-label" for="spotTo">To</label><input id="spotTo" name="toNumber" type="number" class="form-control" value="12" min="0" /></div>
+                <div class="col-md-2">
+                    <label class="form-label" for="spotType">Type</label>
+                    <select id="spotType" name="type" class="form-select">
+                        @foreach (var t in typeNames)
+                        {
+                            <option value="@t">@t</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">Add spots</button>
+                    <span class="text-secondary ms-2">For one spot, use the same number in From and To. Up to 100 at a time.</span>
+                </div>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="ps-card">
+            <h3 class="ps-card-title">Structure</h3>
+            @if (!Model.Structure.Floors.Any())
+            {
+                <p class="text-secondary mb-0">No floors yet.</p>
+            }
+            else
+            {
+                <ul class="ps-tree">
+                    @foreach (var floor in Model.Structure.Floors)
+                    {
+                        <li>
+                            <div class="ps-tree-floor">
+                                <span>@floor.Name</span>
+                                <form asp-action="DeleteFloor" method="post" class="d-inline" onsubmit="return confirm('Delete this floor?');">
+                                    <input type="hidden" name="id" value="@floor.Id" />
+                                    <input type="hidden" name="garageId" value="@garageId" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                                </form>
+                            </div>
+                            <ul class="ps-tree-sections">
+                                @foreach (var sec in floor.Sections)
+                                {
+                                    <li class="ps-tree-section">
+                                        <a asp-action="Manage" asp-route-id="@garageId" asp-route-sectionId="@sec.Id"
+                                           class="@(Model.SectionId == sec.Id ? "active" : "")">Section @sec.Name (@sec.SpotCount)</a>
+                                        <form asp-action="DeleteSection" method="post" class="d-inline" onsubmit="return confirm('Delete this section?');">
+                                            <input type="hidden" name="id" value="@sec.Id" />
+                                            <input type="hidden" name="garageId" value="@garageId" />
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                                        </form>
+                                    </li>
+                                }
+                                @if (!floor.Sections.Any())
+                                {
+                                    <li class="text-secondary">No sections</li>
+                                }
+                            </ul>
+                        </li>
+                    }
+                </ul>
+                <a asp-action="Manage" asp-route-id="@garageId">Show all spots</a>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="ps-card">
+            <form method="get" asp-action="Manage" asp-route-id="@garageId" class="row g-2 mb-3">
+                <input type="hidden" name="sectionId" value="@Model.SectionId" />
+                <div class="col-md-5"><input name="q" value="@Model.Search" class="form-control" placeholder="Search spot number..." /></div>
+                <div class="col-md-3">
+                    <select name="type" class="form-select">
+                        <option value="">All types</option>
+                        @foreach (var t in typeNames)
+                        {
+                            <option value="@t" selected="@(Model.Type == t)">@t</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select name="status" class="form-select">
+                        <option value="">All statuses</option>
+                        @foreach (var st in statusNames)
+                        {
+                            <option value="@st" selected="@(Model.Status == st)">@st</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-1"><button type="submit" class="btn btn-outline-secondary w-100">Go</button></div>
+            </form>
+
+            @if (!Model.Slots.Any())
+            {
+                <p class="text-secondary mb-0">No spots match.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="ps-table">
+                        <thead>
+                            <tr><th>Spot</th><th>Type</th><th>Status</th><th>Rate (EGP/hr)</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var s in Model.Slots)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@s.SlotNumber <span class="text-secondary fw-normal">(@s.FloorName)</span></td>
+                                <td>@s.SlotType</td>
+                                <td><span class="ps-status @s.Status.ToString().ToLower()">@(s.Status == SlotStatus.OutOfService ? "Out of service" : s.Status.ToString())</span></td>
+                                <td>@s.HourlyRate.ToString("0.##")</td>
+                                <td class="text-end text-nowrap">
+                                    <a class="btn btn-outline-secondary btn-sm" asp-action="EditSlot" asp-route-id="@s.Id">Edit</a>
+                                    @if (s.Status == SlotStatus.OutOfService)
+                                    {
+                                        <form asp-action="ReturnToService" method="post" class="d-inline">
+                                            <input type="hidden" name="id" value="@s.Id" />
+                                            <input type="hidden" name="garageId" value="@garageId" />
+                                            <button type="submit" class="btn btn-outline-secondary btn-sm">Restore</button>
+                                        </form>
+                                    }
+                                    else if (s.Status == SlotStatus.Available)
+                                    {
+                                        <form asp-action="SetOutOfService" method="post" class="d-inline">
+                                            <input type="hidden" name="id" value="@s.Id" />
+                                            <input type="hidden" name="garageId" value="@garageId" />
+                                            <button type="submit" class="btn btn-outline-secondary btn-sm">Set out of service</button>
+                                        </form>
+                                    }
+                                    <form asp-action="DeleteSlot" method="post" class="d-inline" onsubmit="return confirm('Delete this spot?');">
+                                        <input type="hidden" name="id" value="@s.Id" />
+                                        <input type="hidden" name="garageId" value="@garageId" />
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

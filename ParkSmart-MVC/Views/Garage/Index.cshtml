@@ -1,0 +1,56 @@
+@model List<AdminGarageDto>
+@{
+    ViewData["Title"] = "Garages";
+}
+
+<partial name="_Alerts" />
+
+<div class="ps-page-head">
+    <div>
+        <h2>Garages</h2>
+        <p>Create garages and manage their floors, sections and spots.</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Create">Add garage</a>
+</div>
+
+<div class="ps-card">
+    @if (!Model.Any())
+    {
+        <p class="text-secondary mb-0">No garages yet. Add your first garage.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="ps-table">
+                <thead>
+                    <tr><th>Name</th><th>City</th><th>Floors</th><th>Spots</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                @foreach (var g in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@g.Name</td>
+                        <td>@g.City</td>
+                        <td>@g.FloorCount</td>
+                        <td>@g.SpotCount</td>
+                        <td>
+                            @if (g.IsActive)
+                            {
+                                <span class="ps-status available">Active</span>
+                            }
+                            else
+                            {
+                                <span class="ps-status outofservice">Inactive</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            <a class="btn btn-primary btn-sm" asp-action="Manage" asp-route-id="@g.Id">Manage</a>
+                            <a class="btn btn-outline-secondary btn-sm" asp-action="Edit" asp-route-id="@g.Id">Edit</a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
