@@ -1,0 +1,91 @@
+@model StaffIndexViewModel
+@{
+    ViewData["Title"] = "Staff & access";
+}
+
+<partial name="_Alerts" />
+
+<div class="ps-page-head">
+    <div>
+        <h2>Staff and access</h2>
+        <p>Attendants run the entry and exit gate. Admins manage everything.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="ps-card">
+            <h3 class="ps-card-title">Accounts</h3>
+            <div class="table-responsive">
+                <table class="ps-table">
+                    <thead>
+                        <tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var s in Model.Staff)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@s.FullName</td>
+                            <td>@s.Email</td>
+                            <td>@s.Phone</td>
+                            <td><span class="ps-pill @(s.Role == "Admin" ? "checkedin" : "active")">@s.Role</span></td>
+                            <td class="text-end">
+                                @if (s.Role == "Attendant")
+                                {
+                                    <form asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Delete this attendant account?');">
+                                        <input type="hidden" name="id" value="@s.Id" />
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="ps-card">
+            <h3 class="ps-card-title">Add an attendant</h3>
+
+            <form asp-action="Create" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-2" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Form.FullName" class="form-label"></label>
+                    <input asp-for="Form.FullName" class="form-control" />
+                    <span asp-validation-for="Form.FullName" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Form.Email" class="form-label"></label>
+                    <input asp-for="Form.Email" class="form-control" />
+                    <span asp-validation-for="Form.Email" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Form.PhoneNumber" class="form-label"></label>
+                    <input asp-for="Form.PhoneNumber" class="form-control" />
+                    <span asp-validation-for="Form.PhoneNumber" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Form.Password" class="form-label"></label>
+                    <input asp-for="Form.Password" class="form-control" autocomplete="new-password" />
+                    <div class="form-text">At least 6 characters, with an uppercase letter, a lowercase letter and a number.</div>
+                    <span asp-validation-for="Form.Password" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Form.ConfirmPassword" class="form-label"></label>
+                    <input asp-for="Form.ConfirmPassword" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="Form.ConfirmPassword" class="text-danger"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Create attendant</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

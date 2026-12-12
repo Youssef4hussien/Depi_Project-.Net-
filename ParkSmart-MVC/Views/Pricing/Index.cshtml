@@ -1,0 +1,75 @@
+@model PricingFormViewModel
+@{
+    ViewData["Title"] = "Pricing rules";
+}
+
+<partial name="_Alerts" />
+
+<div class="ps-page-head">
+    <div>
+        <h2>Pricing rules</h2>
+        <p>Rates are in EGP. A stay within the grace period is free; every started hour is billed as a full hour.</p>
+    </div>
+</div>
+
+@if (Model.Garages.Count > 1)
+{
+    <div class="ps-card mb-4">
+        <form method="get" asp-action="Index" class="d-flex gap-2 align-items-center flex-wrap">
+            <label for="garageId" class="form-label mb-0">Garage</label>
+            <select id="garageId" name="garageId" class="form-select" style="max-width:320px" onchange="this.form.submit()">
+                @foreach (var g in Model.Garages)
+                {
+                    <option value="@g.Id" selected="@(g.Id == Model.GarageId)">@g.Name</option>
+                }
+            </select>
+        </form>
+    </div>
+}
+
+<div class="ps-card">
+    <h3 class="ps-card-title">@Model.GarageName</h3>
+
+    <form asp-action="Index" method="post">
+        <div asp-validation-summary="All" class="text-danger mb-2" role="alert"></div>
+        <input type="hidden" name="GarageId" value="@Model.GarageId" />
+
+        <div class="table-responsive">
+            <table class="ps-table">
+                <thead>
+                    <tr><th>Spot type</th><th>Hourly rate (EGP)</th><th>Grace (minutes)</th><th>Penalty per hour (EGP)</th></tr>
+                </thead>
+                <tbody>
+                @for (var i = 0; i < Model.Rules.Count; i++)
+                {
+                    <tr>
+                        <td class="fw-semibold">
+                            @Model.Rules[i].SlotType
+                            <input type="hidden" asp-for="Rules[i].Id" />
+                            <input type="hidden" asp-for="Rules[i].SlotType" />
+                        </td>
+                        <td>
+                            <input asp-for="Rules[i].HourlyRate" type="number" step="0.5" min="0" class="form-control" style="max-width:160px" />
+                            <span asp-validation-for="Rules[i].HourlyRate" class="text-danger"></span>
+                        </td>
+                        <td>
+                            <input asp-for="Rules[i].GraceMinutes" type="number" step="1" min="0" max="240" class="form-control" style="max-width:140px" />
+                            <span asp-validation-for="Rules[i].GraceMinutes" class="text-danger"></span>
+                        </td>
+                        <td>
+                            <input asp-for="Rules[i].PenaltyPerHour" type="number" step="0.5" min="0" class="form-control" style="max-width:160px" />
+                            <span asp-validation-for="Rules[i].PenaltyPerHour" class="text-danger"></span>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <button type="submit" class="btn btn-primary mt-3">Save pricing</button>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

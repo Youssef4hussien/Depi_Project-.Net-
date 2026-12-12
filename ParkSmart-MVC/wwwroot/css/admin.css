@@ -1,0 +1,18 @@
+/* Admin pages: structure tree and simple charts */
+.ps-tree { list-style: none; margin: 0; padding: 0; }
+.ps-tree > li { margin-bottom: 14px; }
+.ps-tree-floor { display: flex; justify-content: space-between; align-items: center; font-weight: 600; margin-bottom: 6px; }
+.ps-tree-sections { list-style: none; margin: 0; padding-left: 12px; }
+.ps-tree-section { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; }
+.ps-tree-section a { text-decoration: none; }
+.ps-tree-section a.active { font-weight: 700; }
+
+.ps-chart { display: flex; align-items: flex-end; gap: 6px; height: 190px; padding-top: 8px; }
+.ps-chart-col { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.ps-chart-fill { width: 100%; background: var(--ps-primary); border-radius: 6px 6px 0 0; min-height: 2px; }
+.ps-chart-fill.peak { background: var(--ps-reserved); }
+.ps-chart-value { font-size: .7rem; color: var(--ps-muted); margin-bottom: 2px; }
+.ps-chart-label { font-size: .7rem; color: var(--ps-muted); margin-top: 6px; white-space: nowrap; }
+
+.ps-outcome { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--ps-border); }
+.ps-outcome:last-child { border-bottom: 0; }

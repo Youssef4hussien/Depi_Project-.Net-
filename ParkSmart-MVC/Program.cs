@@ -6,6 +6,11 @@ using ParkSmart_MVC.Hubs;
 using ParkSmart_MVC.Models;
 using ParkSmart_MVC.Services;
 
+// Use one culture everywhere so numbers like 20.5 always parse and print the same way
+var appCulture = new System.Globalization.CultureInfo("en-US");
+System.Globalization.CultureInfo.DefaultThreadCurrentCulture = appCulture;
+System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = appCulture;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Database (SQL Server)
@@ -47,6 +52,8 @@ builder.Services.AddScoped<ISessionService, SessionService>();
 builder.Services.AddScoped<IVehicleService, VehicleService>();
 builder.Services.AddScoped<IGarageQueryService, GarageQueryService>();
 builder.Services.AddScoped<IInvoiceService, InvoiceService>();
+builder.Services.AddScoped<IGarageAdminService, GarageAdminService>();
+builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddHostedService<ReservationExpiryService>();
 
 var app = builder.Build();
