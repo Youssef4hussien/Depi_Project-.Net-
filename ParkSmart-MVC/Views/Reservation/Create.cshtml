@@ -1,0 +1,39 @@
+@model ReservationCreateViewModel
+@{
+    ViewData["Title"] = "Reserve a spot";
+}
+
+<partial name="_Alerts" />
+
+<div class="ps-card" style="max-width:560px">
+    <h3 class="ps-card-title">Reserve spot @Model.Slot.SlotNumber</h3>
+
+    <div class="mb-3 text-secondary">
+        @Model.Slot.GarageName - @Model.Slot.FloorName, Section @Model.Slot.SectionName
+        <br />@Model.Slot.SlotType spot - EGP @Model.Slot.HourlyRate.ToString("0.##") / hr
+    </div>
+
+    <form asp-action="Create" method="post">
+        <input type="hidden" name="slotId" value="@Model.Slot.Id" />
+
+        <div class="mb-3">
+            <label for="vehicleId" class="form-label">Vehicle</label>
+            <select id="vehicleId" name="vehicleId" class="form-select">
+                @foreach (var v in Model.Vehicles)
+                {
+                    <option value="@v.Id">@v.PlateNumber@(string.IsNullOrWhiteSpace(v.Model) ? "" : " - " + v.Model)</option>
+                }
+            </select>
+        </div>
+
+        <p class="text-secondary">
+            The spot is held for @Model.HoldMinutes minutes after you confirm. If you do not arrive in time,
+            the reservation expires and the spot is released.
+        </p>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Reserve spot @Model.Slot.SlotNumber</button>
+            <a class="btn btn-outline-secondary" asp-controller="Garages" asp-action="Map" asp-route-id="@Model.Slot.GarageId">Back to map</a>
+        </div>
+    </form>
+</div>

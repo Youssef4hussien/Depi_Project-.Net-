@@ -1,0 +1,97 @@
+@model SessionIndexViewModel
+@{
+    ViewData["Title"] = "Entry & exit";
+}
+
+<partial name="_Alerts" />
+
+<div class="ps-page-head">
+    <div>
+        <h2>Entry and exit gate</h2>
+        <p>Search by plate number or reservation number. Leave it empty to see all open reservations.</p>
+    </div>
+</div>
+
+<div class="ps-card mb-4">
+    <form method="get" asp-action="Index" class="d-flex gap-2 flex-wrap">
+        <input type="text" name="q" value="@Model.Query" class="form-control" style="max-width:420px"
+               placeholder="Plate number or reservation number" autofocus />
+        <button type="submit" class="btn btn-primary">Search</button>
+        @if (Model.Query.Length > 0)
+        {
+            <a class="btn btn-outline-secondary" asp-action="Index">Clear</a>
+        }
+    </form>
+</div>
+
+<div class="ps-card">
+    @if (!Model.Results.Any())
+    {
+        <p class="text-secondary mb-0">
+            @(Model.Query.Length > 0 ? "No open reservation matches your search." : "There are no open reservations right now.")
+        </p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="ps-table">
+                <thead>
+                    <tr>
+                        <th>Reservation</th>
+                        <th>Plate</th>
+                        <th>Driver</th>
+                        <th>Spot</th>
+                        <th>Status</th>
+                        <th>Time</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var r in Model.Results)
+                {
+                    <tr>
+                        <td>#@r.ReservationId</td>
+                        <td class="fw-semibold">@r.PlateNumber</td>
+                        <td>@r.DriverName</td>
+                        <td>@r.SlotNumber <span class="text-secondary">(@r.GarageName)</span></td>
+                        <td><span class="ps-pill @r.Status.ToString().ToLower()">@r.Status</span></td>
+                        <td>
+                            @if (r.Status == ReservationStatus.Active)
+                            {
+                                <span class="text-secondary">Expires @(DateTime.SpecifyKind(r.ExpiresAt, DateTimeKind.Utc).ToLocalTime().ToString("t"))</span>
+                            }
+                            else
+                            {
+                                <span class="text-secondary">Parked</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            @if (r.Status == ReservationStatus.Active)
+                            {
+                                <form asp-action="CheckIn" method="post" class="d-inline">
+                                    <input type="hidden" name="reservationId" value="@r.ReservationId" />
+                                    <input type="hidden" name="q" value="@Model.Query" />
+                                    <button type="submit" class="btn btn-primary btn-sm">Check in</button>
+                                </form>
+                            }
+                            else if (r.SessionId.HasValue)
+                            {
+                                <form asp-action="CheckOut" method="post" class="d-inline-flex gap-2 align-items-center"
+                                      onsubmit="return confirm('Check out this vehicle and issue the invoice?');">
+                                    <input type="hidden" name="sessionId" value="@r.SessionId" />
+                                    <input type="hidden" name="q" value="@Model.Query" />
+                                    <select name="method" class="form-select form-select-sm" style="width:auto;min-height:36px">
+                                        <option value="Cash">Cash</option>
+                                        <option value="Card">Card</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-primary btn-sm">Check out</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

@@ -295,3 +295,40 @@ h1, h2, h3, h4 { color: var(--ps-ink); font-weight: 700; }
 .ps-auth-card { width: 100%; max-width: 460px; padding: 32px; }
 .ps-auth-card h1 { font-size: 1.6rem; }
 .ps-auth-card .form-text { color: var(--ps-muted); }
+
+/* ---------- Phase 2 additions ---------- */
+.ps-garage-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+
+.ps-bar { height: 8px; border-radius: 4px; background: #E5E9F0; overflow: hidden; }
+.ps-bar > span { display: block; height: 100%; background: var(--ps-available); border-radius: 4px; }
+
+.ps-live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 8px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--ps-primary-soft);
+    color: var(--ps-primary);
+    font-size: .8rem;
+    font-weight: 600;
+}
+
+.ps-pill {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: .85rem;
+    font-weight: 600;
+    background: var(--ps-oos-bg);
+    color: var(--ps-oos-ink);
+}
+.ps-pill.active { background: var(--ps-reserved-bg); color: var(--ps-reserved-ink); }
+.ps-pill.checkedin { background: var(--ps-occupied-bg); color: var(--ps-occupied-ink); }
+.ps-pill.completed { background: var(--ps-available-bg); color: var(--ps-available-ink); }
+.ps-pill.cancelled { background: var(--ps-oos-bg); color: var(--ps-oos-ink); }
+.ps-pill.expired { background: var(--ps-occupied-bg); color: var(--ps-occupied-ink); }
+
+.ps-spot { user-select: none; }
+.ps-spot.available:hover { filter: brightness(.96); }
