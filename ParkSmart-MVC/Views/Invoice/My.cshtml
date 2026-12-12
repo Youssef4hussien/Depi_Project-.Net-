@@ -1,0 +1,46 @@
+@model List<InvoiceListItemDto>
+@{
+    ViewData["Title"] = "My invoices";
+}
+
+<partial name="_Alerts" />
+
+<div class="ps-page-head">
+    <div>
+        <h2>My invoices</h2>
+        <p>Your parking history and payments.</p>
+    </div>
+</div>
+
+<div class="ps-card">
+    @if (!Model.Any())
+    {
+        <p class="text-secondary mb-0">You have no invoices yet. An invoice is issued when you leave the garage.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="ps-table">
+                <thead>
+                    <tr><th>Invoice</th><th>Date</th><th>Garage</th><th>Spot</th><th>Hours</th><th>Total (EGP)</th><th></th></tr>
+                </thead>
+                <tbody>
+                @foreach (var i in Model)
+                {
+                    <tr>
+                        <td>#@i.Id</td>
+                        <td>@i.EntryTimeLocal.ToString("g")</td>
+                        <td>@i.GarageName</td>
+                        <td class="fw-semibold">@i.SlotNumber</td>
+                        <td>@i.BilledHours</td>
+                        <td class="fw-semibold">@i.Total.ToString("0.00")</td>
+                        <td class="text-end">
+                            <a class="btn btn-outline-secondary btn-sm" asp-action="Details" asp-route-id="@i.Id">View</a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

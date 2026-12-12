@@ -31,17 +31,22 @@ public class SessionService : ISessionService
     public async Task<List<ReservationLookupDto>> SearchAsync(string query)
     {
         var q = (query ?? "").Trim();
-        if (q.Length == 0) return new List<ReservationLookupDto>();
 
+        // Open = waiting for check-in, or currently parked
         var reservations = _db.Reservations.AsNoTracking()
             .Where(r => r.Status == ReservationStatus.Active || r.Status == ReservationStatus.CheckedIn);
 
-        reservations = int.TryParse(q, out var id)
-            ? reservations.Where(r => r.Id == id || r.Vehicle.PlateNumber.Contains(q))
-            : reservations.Where(r => r.Vehicle.PlateNumber.Contains(q));
+        // An empty search lists all open reservations
+        if (q.Length > 0)
+        {
+            reservations = int.TryParse(q, out var id)
+                ? reservations.Where(r => r.Id == id || r.Vehicle.PlateNumber.Contains(q))
+                : reservations.Where(r => r.Vehicle.PlateNumber.Contains(q));
+        }
 
         return await reservations
             .OrderBy(r => r.ExpiresAt)
+            .Take(50)
             .Select(r => new ReservationLookupDto(
                 r.Id,
                 r.Vehicle.PlateNumber,

@@ -1,0 +1,73 @@
+@model List<ReservationDto>
+@{
+    ViewData["Title"] = "My reservations";
+    var active = Model.Where(r => r.Status == ReservationStatus.Active).ToList();
+    var history = Model.Where(r => r.Status != ReservationStatus.Active).ToList();
+}
+
+<partial name="_Alerts" />
+
+@if (!active.Any())
+{
+    <div class="ps-card mb-4">
+        <p class="mb-3">You have no active reservations.</p>
+        <a class="btn btn-primary" asp-controller="Garages" asp-action="Index">Find a spot</a>
+    </div>
+}
+
+@foreach (var r in active)
+{
+    <div class="row g-4 mb-4">
+        <div class="col-lg-5">
+            <div class="ps-countdown">
+                <div>Arrive within</div>
+                <div class="ps-countdown-time" data-countdown data-expires="@r.ExpiresAtUtc.ToString("o")">--:--</div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="ps-card h-100">
+                <h3 class="ps-card-title">Spot @r.SlotNumber</h3>
+                <div class="d-flex flex-column gap-2 mb-3">
+                    <div><span class="text-secondary">Garage:</span> <strong>@r.GarageName</strong> (@r.FloorName)</div>
+                    <div><span class="text-secondary">Vehicle:</span> <strong>@r.PlateNumber</strong></div>
+                    <div><span class="text-secondary">Status:</span> <span class="ps-pill @r.Status.ToString().ToLower()">@r.Status</span></div>
+                </div>
+                <p class="text-secondary">If the timer reaches zero before you check in, the spot is released.</p>
+                <form asp-action="Cancel" asp-route-id="@r.Id" method="post"
+                      onsubmit="return confirm('Cancel this reservation?');">
+                    <button type="submit" class="btn btn-outline-danger">Cancel reservation</button>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@if (history.Any())
+{
+    <div class="ps-card">
+        <h3 class="ps-card-title">History</h3>
+        <div class="table-responsive">
+            <table class="ps-table">
+                <thead>
+                    <tr><th>Spot</th><th>Garage</th><th>Vehicle</th><th>Reserved at</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var r in history)
+                {
+                    <tr>
+                        <td class="fw-semibold">@r.SlotNumber</td>
+                        <td>@r.GarageName</td>
+                        <td>@r.PlateNumber</td>
+                        <td>@(DateTime.SpecifyKind(r.ReservedAt, DateTimeKind.Utc).ToLocalTime().ToString("g"))</td>
+                        <td><span class="ps-pill @r.Status.ToString().ToLower()">@r.Status</span></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/js/countdown.js" asp-append-version="true"></script>
+}

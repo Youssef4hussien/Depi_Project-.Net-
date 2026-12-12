@@ -44,6 +44,9 @@ builder.Services.AddScoped<ISlotService, SlotService>();
 builder.Services.AddScoped<IPricingService, PricingService>();
 builder.Services.AddScoped<IReservationService, ReservationService>();
 builder.Services.AddScoped<ISessionService, SessionService>();
+builder.Services.AddScoped<IVehicleService, VehicleService>();
+builder.Services.AddScoped<IGarageQueryService, GarageQueryService>();
+builder.Services.AddScoped<IInvoiceService, InvoiceService>();
 builder.Services.AddHostedService<ReservationExpiryService>();
 
 var app = builder.Build();
