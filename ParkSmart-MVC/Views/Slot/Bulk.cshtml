@@ -1,0 +1,78 @@
+@model ParkSmart_MVC.Models.ViewModels.BulkSlotsViewModel
+@{
+    ViewData["Title"] = "Add many spots";
+}
+
+<div class="ps-page-head">
+    <div>
+        <h2>Add many spots</h2>
+        <p>@Model.ContextLabel</p>
+    </div>
+</div>
+
+<div class="ps-card" style="max-width: 640px;">
+    <form asp-action="Bulk" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-2" role="alert"></div>
+
+        <input type="hidden" asp-for="SectionId" />
+        <input type="hidden" asp-for="ContextLabel" />
+
+        <div class="mb-3">
+            <label asp-for="Prefix" class="form-label"></label>
+            <input asp-for="Prefix" class="form-control" />
+            <span asp-validation-for="Prefix" class="text-danger"></span>
+        </div>
+
+        <div class="row">
+            <div class="col-sm-6 mb-3">
+                <label asp-for="StartNumber" class="form-label"></label>
+                <input asp-for="StartNumber" class="form-control" />
+                <span asp-validation-for="StartNumber" class="text-danger"></span>
+            </div>
+            <div class="col-sm-6 mb-3">
+                <label asp-for="Count" class="form-label"></label>
+                <input asp-for="Count" class="form-control" />
+                <span asp-validation-for="Count" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="SlotType" class="form-label"></label>
+            <select asp-for="SlotType" asp-items="Html.GetEnumSelectList<SlotType>()" class="form-select"></select>
+        </div>
+
+        <p class="mb-4">Spots to create: <strong id="preview"></strong></p>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Create spots</button>
+            <a asp-controller="Garage" asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const prefix = document.getElementById("Prefix");
+            const start = document.getElementById("StartNumber");
+            const count = document.getElementById("Count");
+            const out = document.getElementById("preview");
+
+            function pad(n) { return n < 10 ? "0" + n : String(n); }
+
+            function update() {
+                const p = (prefix.value || "").trim().toUpperCase();
+                const s = parseInt(start.value, 10);
+                const c = parseInt(count.value, 10);
+                if (!p || isNaN(s) || isNaN(c) || c < 1) { out.textContent = ""; return; }
+                out.textContent = c === 1
+                    ? p + "-" + pad(s)
+                    : p + "-" + pad(s) + " to " + p + "-" + pad(s + c - 1);
+            }
+
+            [prefix, start, count].forEach(function (el) { el.addEventListener("input", update); });
+            update();
+        })();
+    </script>
+}

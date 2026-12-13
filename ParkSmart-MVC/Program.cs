@@ -38,6 +38,10 @@ builder.Services.AddSignalR();
 
 // Services (uncomment each one when its owner pushes it)
 builder.Services.AddScoped<IGarageService, GarageService>();       // Ammar
+builder.Services.AddScoped<IGarageLayoutService, GarageLayoutService>();   // Ammar
+builder.Services.AddScoped<IGarageMapService, GarageMapService>();         // Ammar
+builder.Services.AddScoped<IPricingRuleService, PricingRuleService>();     // Ammar
+
 // builder.Services.AddScoped<ISlotService, SlotService>();               // Mohamed Khaled
 // builder.Services.AddScoped<IReservationService, ReservationService>(); // Kamel
 // builder.Services.AddScoped<IPricingService, PricingService>();         // Mostafa Amin

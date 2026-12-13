@@ -1,0 +1,122 @@
+@model Garage
+@{
+    ViewData["Title"] = Model.Name;
+    var floors = Model.Floors.OrderBy(f => f.FloorNumber).ToList();
+    var location = string.Join(", ", new[] { Model.Address, Model.City }.Where(x => !string.IsNullOrWhiteSpace(x)));
+}
+
+<div class="ps-page-head">
+    <div>
+        <h2>@Model.Name</h2>
+        <p>@(location.Length > 0 ? location : "No address") · @(Model.IsActive ? "Active" : "Inactive")</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-action="Index" class="btn btn-outline-secondary">Back to garages</a>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Edit garage</a>
+        <a asp-controller="Floor" asp-action="Create" asp-route-garageId="@Model.Id" class="btn btn-primary">+ Add floor</a>
+    </div>
+</div>
+
+<partial name="_Alerts" />
+
+@if (floors.Count == 0)
+{
+    <div class="ps-card">
+        <p class="mb-0 text-muted">This garage has no floors yet. Start by adding a floor.</p>
+    </div>
+}
+
+@foreach (var floor in floors)
+{
+    var sections = floor.Sections.OrderBy(s => s.Name).ToList();
+
+    <div class="ps-card mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h3 class="ps-card-title mb-0">Floor @floor.FloorNumber — @floor.Name</h3>
+            <div class="d-flex gap-2">
+                <a asp-controller="Section" asp-action="Create" asp-route-floorId="@floor.Id" class="btn btn-sm btn-primary">+ Add section</a>
+                <a asp-controller="Floor" asp-action="Edit" asp-route-id="@floor.Id" class="btn btn-sm btn-outline-primary">Edit floor</a>
+                <form asp-controller="Floor" asp-action="Delete" asp-route-id="@floor.Id" method="post" class="d-inline"
+                      onsubmit="return confirm('Delete this floor with all its sections and spots?');">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete floor</button>
+                </form>
+            </div>
+        </div>
+
+        @if (sections.Count == 0)
+        {
+            <p class="text-muted mb-0">No sections on this floor yet.</p>
+        }
+
+        @foreach (var sec in sections)
+        {
+            var slots = sec.Slots.OrderBy(s => s.SlotNumber).ToList();
+
+            <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                    <h4 class="h6 mb-0">Section @sec.Name <span class="text-muted fw-normal">· @slots.Count spots</span></h4>
+                    <div class="d-flex gap-2">
+                        <a asp-controller="Slot" asp-action="Create" asp-route-sectionId="@sec.Id" class="btn btn-sm btn-outline-primary">+ Add spot</a>
+                        <a asp-controller="Slot" asp-action="Bulk" asp-route-sectionId="@sec.Id" class="btn btn-sm btn-outline-primary">+ Add many</a>
+                        <a asp-controller="Section" asp-action="Edit" asp-route-id="@sec.Id" class="btn btn-sm btn-outline-secondary">Rename</a>
+                        <form asp-controller="Section" asp-action="Delete" asp-route-id="@sec.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Delete this section with all its spots?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete section</button>
+                        </form>
+                    </div>
+                </div>
+
+                @if (slots.Count > 0)
+                {
+                    <table class="ps-table">
+                        <thead>
+                            <tr>
+                                <th>Spot</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var slot in slots)
+                            {
+                                <tr>
+                                    <td>@slot.SlotNumber</td>
+                                    <td>@SlotDisplay.TypeLabel(slot.SlotType)</td>
+                                    <td><span class="ps-status @SlotDisplay.Css(slot.Status)">@SlotDisplay.Label(slot.Status)</span></td>
+                                    <td class="text-end">
+                                        <div class="d-inline-flex gap-2">
+                                            <a asp-controller="Slot" asp-action="Edit" asp-route-id="@slot.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+
+                                            @if (slot.Status == SlotStatus.Available)
+                                            {
+                                                <form asp-controller="Slot" asp-action="ToggleOutOfService" asp-route-id="@slot.Id" method="post" class="d-inline">
+                                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Take out of service</button>
+                                                </form>
+                                            }
+                                            else if (slot.Status == SlotStatus.OutOfService)
+                                            {
+                                                <form asp-controller="Slot" asp-action="ToggleOutOfService" asp-route-id="@slot.Id" method="post" class="d-inline">
+                                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Return to service</button>
+                                                </form>
+                                            }
+
+                                            <form asp-controller="Slot" asp-action="Delete" asp-route-id="@slot.Id" method="post" class="d-inline"
+                                                  onsubmit="return confirm('Delete this spot?');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">No spots in this section yet.</p>
+                }
+            </div>
+        }
+    </div>
+}

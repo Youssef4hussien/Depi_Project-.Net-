@@ -1,0 +1,43 @@
+@model ParkSmart_MVC.Models.ViewModels.FloorFormViewModel
+@{
+    var isEdit = Model.Id != 0;
+    ViewData["Title"] = isEdit ? "Edit floor" : "Add floor";
+}
+
+<div class="ps-page-head">
+    <div>
+        <h2>@ViewData["Title"]</h2>
+        <p>@Model.GarageName</p>
+    </div>
+</div>
+
+<div class="ps-card" style="max-width: 640px;">
+    <form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-2" role="alert"></div>
+
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="GarageId" />
+        <input type="hidden" asp-for="GarageName" />
+
+        <div class="mb-3">
+            <label asp-for="FloorNumber" class="form-label"></label>
+            <input asp-for="FloorNumber" class="form-control" />
+            <span asp-validation-for="FloorNumber" class="text-danger"></span>
+        </div>
+
+        <div class="mb-4">
+            <label asp-for="Name" class="form-label"></label>
+            <input asp-for="Name" class="form-control" />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">@(isEdit ? "Save changes" : "Add floor")</button>
+            <a asp-controller="Garage" asp-action="Details" asp-route-id="@Model.GarageId" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -11,10 +11,8 @@
     <a asp-action="Create" class="btn btn-primary">+ Add garage</a>
 </div>
 
-@if (TempData["Success"] is string message)
-{
-    <div class="alert alert-success">@message</div>
-}
+<partial name="_Alerts" />
+
 <div class="ps-card">
     <table class="ps-table">
         <thead>
@@ -24,6 +22,7 @@
                 <th>Floors</th>
                 <th>Spots</th>
                 <th>Status</th>
+                <th class="text-end">Actions</th>
             </tr>
         </thead>
         <tbody>
@@ -35,6 +34,23 @@
                     <td>@garage.Floors.Count</td>
                     <td>@garage.Floors.SelectMany(f => f.Sections).SelectMany(s => s.Slots).Count()</td>
                     <td>@(garage.IsActive ? "Active" : "Inactive")</td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-2">
+                            <a asp-action="Details" asp-route-id="@garage.Id" class="btn btn-sm btn-primary">Manage</a>
+                            <a asp-action="Edit" asp-route-id="@garage.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+
+                            <form asp-action="ToggleActive" asp-route-id="@garage.Id" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                    @(garage.IsActive ? "Deactivate" : "Activate")
+                                </button>
+                            </form>
+
+                            <form asp-action="Delete" asp-route-id="@garage.Id" method="post" class="d-inline"
+                                  onsubmit="return confirm('Delete this garage? This also removes its floors, sections, spots and pricing rules.');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </div>
+                    </td>
                 </tr>
             }
         </tbody>

@@ -1,0 +1,42 @@
+@model List<ParkSmart_MVC.Models.ViewModels.GarageCardViewModel>
+@{
+    ViewData["Title"] = "Garages";
+}
+
+<div class="ps-page-head">
+    <div>
+        <h2>Find a parking spot</h2>
+        <p>Choose a garage to see its live map and available spots.</p>
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="ps-card">
+        <p class="mb-0 text-muted">No garages are open right now. Please check again later.</p>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var garage in Model)
+        {
+            var location = string.Join(", ", new[] { garage.Address, garage.City }.Where(x => !string.IsNullOrWhiteSpace(x)));
+            var statusClass = garage.TotalSlots == 0 ? "outofservice" : (garage.AvailableSlots > 0 ? "available" : "occupied");
+            var statusText = garage.TotalSlots == 0
+                ? "No spots yet"
+                : (garage.AvailableSlots > 0 ? garage.AvailableSlots + " of " + garage.TotalSlots + " available" : "Full");
+
+            <div class="col-md-6 col-xl-4">
+                <div class="ps-card h-100 d-flex flex-column">
+                    <h3 class="ps-card-title">@garage.Name</h3>
+                    <p class="text-muted mb-3">@(location.Length > 0 ? location : "No address")</p>
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-auto">
+                        <span class="ps-status @statusClass">@statusText</span>
+                        <a asp-action="Map" asp-route-id="@garage.Id" class="btn btn-primary btn-sm">View map</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

@@ -1,0 +1,74 @@
+@model ParkSmart_MVC.Models.ViewModels.GarageMapViewModel
+@{
+    ViewData["Title"] = Model.Name;
+    var location = string.Join(", ", new[] { Model.Address, Model.City }.Where(x => !string.IsNullOrWhiteSpace(x)));
+}
+
+<div class="ps-page-head">
+    <div>
+        <h2>@Model.Name</h2>
+        <p>@(location.Length > 0 ? location : "Live spot map")</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to garages</a>
+</div>
+
+<div id="garage-map" data-garage-id="@Model.GarageId">
+
+    <div class="ps-stat-row">
+        <div class="ps-stat">
+            <div class="ps-stat-value" id="count-available">@Model.Available</div>
+            <div class="ps-stat-label"><span class="ps-status available">Available</span></div>
+        </div>
+        <div class="ps-stat">
+            <div class="ps-stat-value" id="count-reserved">@Model.Reserved</div>
+            <div class="ps-stat-label"><span class="ps-status reserved">Reserved</span></div>
+        </div>
+        <div class="ps-stat">
+            <div class="ps-stat-value" id="count-occupied">@Model.Occupied</div>
+            <div class="ps-stat-label"><span class="ps-status occupied">Occupied</span></div>
+        </div>
+        <div class="ps-stat">
+            <div class="ps-stat-value" id="count-outofservice">@Model.OutOfService</div>
+            <div class="ps-stat-label"><span class="ps-status outofservice">Out of service</span></div>
+        </div>
+    </div>
+
+    <div class="ps-card mb-4">
+        <form method="get" asp-action="Map" asp-route-id="@Model.GarageId" class="d-flex align-items-center gap-3 flex-wrap">
+            <label for="type" class="form-label mb-0">Spot type</label>
+            <select id="type" name="type" class="form-select" style="max-width: 220px;" onchange="this.form.submit()">
+                <option value="">All types</option>
+                @foreach (var type in Enum.GetValues<SlotType>())
+                {
+                    <option value="@type" selected="@(Model.TypeFilter == type)">@SlotDisplay.TypeLabel(type)</option>
+                }
+            </select>
+        </form>
+    </div>
+
+    @if (Model.Floors.Count == 0)
+    {
+        <div class="ps-card">
+            <p class="mb-0 text-muted">
+                @(Model.TypeFilter == null ? "This garage has no spots yet." : "No spots of this type in this garage.")
+            </p>
+        </div>
+    }
+
+    @foreach (var floor in Model.Floors)
+    {
+        <div class="ps-card mb-4">
+            <h3 class="ps-card-title">Floor @floor.FloorNumber — @floor.Name</h3>
+
+            @foreach (var sec in floor.Sections)
+            {
+                <h4 class="h6 mt-3 mb-2">Section @sec.Name</h4>
+                <partial name="_SlotGrid" model="sec.Slots" />
+            }
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/garage-map.js" asp-append-version="true"></script>
+}

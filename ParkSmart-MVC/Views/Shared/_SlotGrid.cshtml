@@ -1,0 +1,17 @@
+@* Grid of spot tiles. Shared on purpose: the live board can reuse it.
+   Each tile has id="slot-{id}" and a status class, so SignalR can update it. *@
+@model IEnumerable<ParkSmart_MVC.Models.ViewModels.SlotCellViewModel>
+
+<div class="ps-spot-grid">
+    @foreach (var slot in Model)
+    {
+        <div id="slot-@slot.Id"
+             class="ps-spot @SlotDisplay.Css(slot.Status)"
+             data-slot-id="@slot.Id"
+             data-status="@slot.Status">
+            <span>@slot.SlotNumber</span>
+            <small class="ps-spot-label">@SlotDisplay.Label(slot.Status)</small>
+            <small>@SlotDisplay.TypeLabel(slot.SlotType)</small>
+        </div>
+    }
+</div>

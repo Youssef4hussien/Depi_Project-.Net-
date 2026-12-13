@@ -1,0 +1,52 @@
+@model ParkSmart_MVC.Models.ViewModels.SlotFormViewModel
+@{
+    var isEdit = Model.Id != 0;
+    ViewData["Title"] = isEdit ? "Edit spot" : "Add spot";
+}
+
+<div class="ps-page-head">
+    <div>
+        <h2>@ViewData["Title"]</h2>
+        <p>@Model.ContextLabel</p>
+    </div>
+</div>
+
+<div class="ps-card" style="max-width: 640px;">
+    <form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-2" role="alert"></div>
+
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="SectionId" />
+        <input type="hidden" asp-for="ContextLabel" />
+        <input type="hidden" asp-for="CurrentStatus" />
+
+        <div class="mb-3">
+            <label asp-for="SlotNumber" class="form-label"></label>
+            <input asp-for="SlotNumber" class="form-control" placeholder="A-01" />
+            <span asp-validation-for="SlotNumber" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="SlotType" class="form-label"></label>
+            <select asp-for="SlotType" asp-items="Html.GetEnumSelectList<SlotType>()" class="form-select"></select>
+        </div>
+
+        @if (isEdit)
+        {
+            <div class="mb-4">
+                <div class="form-label">Current status</div>
+                <span class="ps-status @SlotDisplay.Css(Model.CurrentStatus)">@SlotDisplay.Label(Model.CurrentStatus)</span>
+                <div class="form-text">Status changes with reservations. Use "Take out of service" on the garage page to disable a spot.</div>
+            </div>
+        }
+
+        <div class="d-flex gap-2 @(isEdit ? "" : "mt-4")">
+            <button type="submit" class="btn btn-primary">@(isEdit ? "Save changes" : "Add spot")</button>
+            <a asp-controller="Garage" asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
