@@ -1,75 +1,92 @@
-# ParkSmart-MVC
+﻿# ParkSmart
 
-Smart Parking Reservation System. ASP.NET Core MVC (.NET 9), SQL Server (LocalDB), Entity Framework Core, ASP.NET Core Identity, SignalR.
+**Smart Parking Reservation System** — a web application that lets drivers reserve parking spots in advance and see live availability, while garage staff record vehicles entering and leaving and fees are calculated automatically.
 
-## Current status
-- Database model (Garages, Floors, Sections, Slots, Pricing, Vehicles, Reservations, Sessions, Invoices)
-- Identity with 3 roles: Admin, Attendant, Customer
-- Register (new accounts become Customer) and Login pages
-- Shared layout with a role-based sidebar and topbar
-- Seed data: roles, 3 demo accounts, and a demo garage (24 spots)
+ITC Graduation Project 2026 / 2027.
 
-## Requirements
-- .NET 9 SDK (`dotnet --list-sdks`)
-- SQL Server LocalDB (comes with Visual Studio) or SQL Server Express
-- Internet connection (Bootstrap, jQuery and the Inter font load from CDNs)
+## Features
 
-## Run
+**Drivers**
+- Register, log in, and manage vehicles
+- Browse garages and a live map of floors, sections and spots
+- Reserve a spot with a countdown timer (default hold time: 15 minutes)
+- Reservations expire automatically if the driver does not arrive
+- View reservations and invoices
+
+**Attendants**
+- Search by plate number or reservation number
+- Check vehicles in and out; the fee and invoice are created at check-out
+
+**Admins**
+- Manage garages, floors, sections and spots (add, edit, delete, out of service)
+- Set hourly rates, grace period and penalty per spot type
+- Reports: revenue, occupancy, peak hours, reservation outcomes
+- Create and remove attendant accounts
+
+**Everyone**
+- A public live display board that updates without refreshing the page (SignalR)
+
+## Technologies
+
+ASP.NET Core MVC (.NET 9) · SQL Server (LocalDB) · Entity Framework Core · ASP.NET Core Identity · SignalR · Bootstrap 5 · xUnit
+
+## How the fee is calculated
+
+- A stay within the grace period (default 15 minutes) is free.
+- Otherwise every started hour is billed as a full hour at the rate of the spot type.
+- Example (rate 20, grace 15): 10 min = 0, 50 min = 20, 70 min = 40, 180 min = 60.
+
+## Run it
+
+Requirements: .NET 9 SDK, SQL Server LocalDB (installed with Visual Studio) and an internet connection (Bootstrap, jQuery and fonts load from CDNs).
+
 ```powershell
-dotnet restore
+git clone https://github.com/Youssef4hussien/Depi_Project-.Net-.git
+cd Depi_Project-.Net-/ParkSmart-MVC
 dotnet run
 ```
-Open the https address printed in the console.
 
-## First migration (Yousef only, once)
-The first run works without a migration (the database is created automatically).
-Before the team starts adding tables, create the real migration and commit it:
+The database is created and seeded automatically on first run. Open the address printed in the console.
 
-```powershell
-dotnet ef database drop --force
-dotnet ef migrations add InitialCreate
-dotnet run
-git add .
-git commit -m "Add InitialCreate migration"
-```
-After that, nobody else should create migrations. Teammates just run:
+## Demo accounts
 
-```powershell
-git pull origin main
-dotnet run
-```
-If a teammate already ran the project before the migration was committed, they must run
-`dotnet ef database drop --force` once, then `dotnet run`.
-
-## Demo accounts (development only)
 | Role | Email | Password |
 |---|---|---|
 | Admin | admin@parksmart.com | Admin@123 |
 | Attendant | gate@parksmart.com | Gate@123 |
 | Customer | customer@parksmart.com | Customer@123 |
 
-Change or remove these before any real deployment.
+These accounts are for demonstration only. Change or remove them before any real deployment.
 
-## Sidebar links and controller names
-Each link points to a controller that a teammate will add. Use these exact names.
+## Tests
 
-| Role | Link | Controller / Action |
-|---|---|---|
-| Admin | Garages | Garage / Index |
-| Admin | Pricing rules | Pricing / Index |
-| Admin | Reports | Reports / Index |
-| Admin | Staff and access | Staff / Index |
-| Attendant | Entry and exit | Session / Index |
-| Driver | Garages | Garages / Index |
-| Driver | My reservations | Reservation / My |
-| Driver | My vehicles | Vehicle / Index |
-| Driver | My invoices | Invoice / My |
-| Everyone | Live board | Dashboard / Board |
+```powershell
+dotnet test ParkSmart-MVC.Tests
+```
 
-Links return 404 until the matching controller exists. That is expected.
+Covers the fee calculation, pricing rules, reservation rules (limit, availability, cancel, expiry) and check-in / check-out.
 
-## Rules for the team
-- Work on your own branch and open a Pull Request into `main`.
-- `git pull origin main` every morning.
-- Only Yousef creates EF migrations.
-- Do not add EF packages with other versions (keep all on 9.0.x).
+## Project structure
+
+```
+ParkSmart-MVC/
+├── Controllers/            MVC controllers
+├── Models/                 Entities, enums, view models
+├── Data/                   DbContext and seed data
+├── Services/               Business logic (reservations, sessions, pricing, reports...)
+├── Hubs/                   SignalR hub
+├── BackgroundServices/     Expires old reservations
+├── Views/ and wwwroot/     Pages, styles and scripts
+ParkSmart-MVC.Tests/        Unit tests
+ParkSmart-Docs/             SRS, UML diagrams, documentation
+```
+
+## Team
+
+- Yousef Hussein (Team Leader)
+- Ammar
+- Kamel
+- Mohamed Khaled
+- Mostafa Amin
+
+Supervisor: Dr. Mohamed Saaed
