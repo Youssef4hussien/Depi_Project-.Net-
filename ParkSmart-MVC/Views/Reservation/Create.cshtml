@@ -1,0 +1,52 @@
+@model ParkSmart_MVC.Models.ViewModels.ReserveViewModel
+@{
+    ViewData["Title"] = "Reserve a spot";
+    var available = Model.SlotStatus == SlotStatus.Available;
+}
+
+<div class="ps-page-head">
+    <div>
+        <h2>Reserve a spot</h2>
+        <p>The spot is held for @Model.HoldMinutes minutes. If you do not arrive in time, the reservation is cancelled automatically.</p>
+    </div>
+</div>
+
+<partial name="_Alerts" />
+
+<div class="ps-card" style="max-width: 560px;">
+    <dl class="row mb-4">
+        <dt class="col-sm-4">Garage</dt>
+        <dd class="col-sm-8">@Model.GarageName</dd>
+        <dt class="col-sm-4">Spot</dt>
+        <dd class="col-sm-8">@Model.SlotNumber (@SlotDisplay.TypeLabel(Model.SlotType))</dd>
+        <dt class="col-sm-4">Status</dt>
+        <dd class="col-sm-8"><span class="ps-status @SlotDisplay.Css(Model.SlotStatus)">@SlotDisplay.Label(Model.SlotStatus)</span></dd>
+    </dl>
+
+    @if (!available)
+    {
+        <div class="alert alert-warning mb-0">This spot is not available right now. Please go back and choose a green one.</div>
+    }
+    else if (Model.Vehicles.Count == 0)
+    {
+        <div class="alert alert-warning mb-0">You have no vehicles yet. Add a vehicle first, then come back to reserve.</div>
+    }
+    else
+    {
+        <form asp-action="Create" method="post">
+            <input type="hidden" asp-for="SlotId" />
+            <div class="mb-3">
+                <label asp-for="VehicleId" class="form-label"></label>
+                <select asp-for="VehicleId" asp-items="Model.Vehicles" class="form-select">
+                    <option value="">Choose your vehicle...</option>
+                </select>
+                <span asp-validation-for="VehicleId" class="text-danger"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Confirm reservation</button>
+        </form>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
