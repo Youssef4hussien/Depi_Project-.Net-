@@ -1,0 +1,11 @@
+@model SlotDto
+@{
+    var cssClass = Model.Status.ToString().ToLower();
+    var label = Model.Status == SlotStatus.OutOfService ? "Out of service" : Model.Status.ToString();
+}
+<div class="ps-spot @cssClass"
+     data-slot-id="@Model.Id"
+     data-slot-number="@Model.SlotNumber"
+     data-slot-type="@Model.SlotType">
+    @Model.SlotNumber<small data-label>@label</small>
+</div>

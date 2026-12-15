@@ -1,0 +1,35 @@
+/* Invoice page (loaded only by Invoice/Details) */
+.ps-invoice { max-width: 640px; }
+
+.ps-invoice-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--ps-border);
+    margin-bottom: 20px;
+}
+.ps-invoice-brand { font-size: 1.4rem; font-weight: 700; color: var(--ps-primary); }
+
+.ps-invoice-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px 24px;
+    margin-bottom: 20px;
+}
+.ps-invoice-grid span { display: block; font-size: .8rem; color: var(--ps-muted); text-transform: uppercase; letter-spacing: .04em; }
+.ps-invoice-grid strong { display: block; }
+
+.ps-invoice-table { width: 100%; border-collapse: collapse; }
+.ps-invoice-table td { padding: 10px 0; border-bottom: 1px solid var(--ps-border); }
+.ps-invoice-table td:last-child { text-align: right; font-weight: 600; }
+.ps-invoice-table tr.total td { font-size: 1.25rem; font-weight: 700; border-bottom: 2px solid var(--ps-ink); }
+
+@media print {
+    .ps-sidebar, .ps-topbar, .ps-public-nav, .no-print { display: none !important; }
+    .ps-shell { display: block; }
+    .ps-content { padding: 0; }
+    .ps-card { box-shadow: none; border: 0; }
+    body { background: #fff; }
+}

@@ -1,0 +1,48 @@
+@model List<VehicleDto>
+@{
+    ViewData["Title"] = "My vehicles";
+}
+
+<partial name="_Alerts" />
+
+<div class="ps-page-head">
+    <div>
+        <h2>My vehicles</h2>
+        <p>Vehicles you can use when reserving a spot.</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Create">Add vehicle</a>
+</div>
+
+<div class="ps-card">
+    @if (!Model.Any())
+    {
+        <p class="text-secondary mb-0">You have no vehicles yet. Add one to start reserving spots.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="ps-table">
+                <thead>
+                    <tr><th>Plate number</th><th>Model</th><th>Color</th><th></th></tr>
+                </thead>
+                <tbody>
+                @foreach (var v in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@v.PlateNumber</td>
+                        <td>@v.Model</td>
+                        <td>@v.Color</td>
+                        <td class="text-end">
+                            <a class="btn btn-outline-secondary btn-sm" asp-action="Edit" asp-route-id="@v.Id">Edit</a>
+                            <form asp-action="Delete" asp-route-id="@v.Id" method="post" class="d-inline"
+                                  onsubmit="return confirm('Delete this vehicle?');">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

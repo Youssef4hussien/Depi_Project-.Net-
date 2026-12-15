@@ -1,43 +1,60 @@
+
+using Microsoft.Extensions.Options;
 using ParkSmart_MVC.Services;
 
 namespace ParkSmart_MVC.BackgroundServices;
 
-/// <summary>Every 30 seconds, expires reservations whose time is over and frees their spots.</summary>
+/// <summary>
+/// Expires reservations whose hold time has run out and frees their spots.
+/// </summary>
 public class ReservationExpiryService : BackgroundService
 {
-    private static readonly TimeSpan Interval = TimeSpan.FromSeconds(30);
-
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ReservationOptions _options;
     private readonly ILogger<ReservationExpiryService> _logger;
 
-    public ReservationExpiryService(IServiceScopeFactory scopeFactory, ILogger<ReservationExpiryService> logger)
+    public ReservationExpiryService(
+        IServiceScopeFactory scopeFactory,
+        IOptions<ReservationOptions> options,
+        ILogger<ReservationExpiryService> logger)
     {
         _scopeFactory = scopeFactory;
+        _options = options.Value;
         _logger = logger;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        var interval = TimeSpan.FromSeconds(
+            Math.Max(5, _options.ExpiryCheckIntervalSeconds));
+
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
-                // DbContext is Scoped, so every run needs its own scope.
                 using var scope = _scopeFactory.CreateScope();
-                var reservations = scope.ServiceProvider.GetRequiredService<IReservationService>();
 
-                var expired = await reservations.ExpireOverdueAsync();
-                if (expired > 0)
-                    _logger.LogInformation("Expired {Count} reservation(s).", expired);
+                var reservations = scope.ServiceProvider
+                    .GetRequiredService<IReservationService>();
+
+                var count = await reservations.ExpireDueReservationsAsync(stoppingToken);
+
+                if (count > 0)
+                    _logger.LogInformation("Expired {Count} reservation(s).", count);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                // One failed run must not stop the service.
-                _logger.LogError(ex, "Reservation expiry run failed.");
+                _logger.LogError(ex, "Error while expiring reservations.");
             }
 
-            try { await Task.Delay(Interval, stoppingToken); }
-            catch (OperationCanceledException) { break; }
+            try
+            {
+                await Task.Delay(interval, stoppingToken);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
         }
     }
 }

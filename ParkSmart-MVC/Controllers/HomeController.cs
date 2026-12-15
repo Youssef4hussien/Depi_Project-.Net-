@@ -1,24 +1,37 @@
-using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using ParkSmart_MVC.Models;
+using ParkSmart_MVC.Services;
+using System.Diagnostics;
 
 namespace ParkSmart_MVC.Controllers;
 
 public class HomeController : Controller
 {
-    public IActionResult Index()
+    private readonly IGarageQueryService _garages;
+    private readonly ISlotService _slots;
+
+    public HomeController(IGarageQueryService garages, ISlotService slots)
     {
-        return View();
+        _garages = garages;
+        _slots = slots;
     }
 
-    public IActionResult Privacy()
+    public async Task<IActionResult> Index()
     {
-        return View();
+        GarageSummaryDto? summary = null;
+
+        // Signed-in users see the live numbers of the first active garage
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            var garageId = await _garages.GetFirstActiveGarageIdAsync();
+            if (garageId.HasValue)
+                summary = await _slots.GetSummaryAsync(garageId.Value);
+        }
+
+        return View(summary);
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult Error()
-    {
-        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
-    }
+    public IActionResult Error() =>
+        View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
 }

@@ -1,51 +1,139 @@
-﻿<!DOCTYPE html>
+﻿@using Microsoft.AspNetCore.Identity
+@using ParkSmart_MVC.Models
+@inject UserManager<ApplicationUser> UserManager
+@{
+    var isAuth = User.Identity?.IsAuthenticated ?? false;
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+
+    var role = User.IsInRole("Admin") ? "Admin"
+             : User.IsInRole("Attendant") ? "Attendant"
+             : "Driver";
+
+    var displayName = "";
+    var initials = "";
+    if (isAuth)
+    {
+        var currentUser = await UserManager.GetUserAsync(User);
+        displayName = !string.IsNullOrWhiteSpace(currentUser?.FullName)
+            ? currentUser!.FullName
+            : (User.Identity?.Name ?? "");
+        initials = string.Concat(displayName
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2)
+            .Select(p => char.ToUpper(p[0])));
+        if (initials.Length == 0) initials = "U";
+    }
+
+    string Active(string c) =>
+        string.Equals(controller, c, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+
+    Microsoft.AspNetCore.Html.IHtmlContent NavItem(string label, string ctrl, string action, string iconPaths) =>
+        Html.Raw($"<a class=\"ps-nav-link {Active(ctrl)}\" href=\"{Url.Action(action, ctrl)}\">" +
+                 $"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\">{iconPaths}</svg><span>{label}</span></a>");
+
+    // Simple inline icons (stroke icons, styled in site.css)
+    const string iGarage   = "<path d=\"M3 21V8l9-5 9 5v13M7 21v-8h10v8\"/>";
+    const string iTag      = "<path d=\"M3 12V4h8l10 10-8 8L3 12z\"/><circle cx=\"7.5\" cy=\"8.5\" r=\"1.2\"/>";
+    const string iChart    = "<path d=\"M5 20V10M12 20V4M19 20v-7\"/>";
+    const string iStaff    = "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M17 5a3.5 3.5 0 010 7M21.5 20c0-2.5-1.4-4.4-3.5-5.3\"/>";
+    const string iCalendar = "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15\" rx=\"2\"/><path d=\"M3.5 10h17M8 3v4M16 3v4\"/>";
+    const string iCar      = "<path d=\"M4 16v-4l2-5h12l2 5v4M4 16h16M4 16v2M20 16v2\"/><circle cx=\"8\" cy=\"14\" r=\".8\"/><circle cx=\"16\" cy=\"14\" r=\".8\"/>";
+    const string iReceipt  = "<path d=\"M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6\"/>";
+    const string iGate     = "<path d=\"M4 20V6m16 14V6M4 10h16M4 15h16\"/>";
+    const string iBoard    = "<rect x=\"3\" y=\"4\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M8 20h8M12 16v4\"/>";
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - ParkSmart_MVC</title>
-    <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <title>@(ViewData["Title"] ?? "Home") - ParkSmart</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/ParkSmart_MVC.styles.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">ParkSmart_MVC</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                    <partial name="_LoginPartial" />
-                </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
+@if (isAuth)
+{
+    <div class="ps-shell">
+        <aside class="ps-sidebar">
+            <a class="ps-brand" href="@Url.Action("Index", "Home")">
+                <span class="ps-logo">P</span>
+                <span>ParkSmart</span>
+            </a>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - ParkSmart_MVC - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            <nav class="ps-nav" aria-label="Main navigation">
+                @if (role == "Admin")
+                {
+                    @NavItem("Garages", "Garage", "Index", iGarage)
+                    @NavItem("Pricing rules", "Pricing", "Index", iTag)
+                    @NavItem("Reports", "Reports", "Index", iChart)
+                    @NavItem("Staff & access", "Staff", "Index", iStaff)
+                    @NavItem("Live board", "Dashboard", "Board", iBoard)
+                }
+                else if (role == "Attendant")
+                {
+                    @NavItem("Entry & exit", "Session", "Index", iGate)
+                    @NavItem("Live board", "Dashboard", "Board", iBoard)
+                }
+                else
+                {
+                    @NavItem("Garages", "Garages", "Index", iGarage)
+                    @NavItem("My reservations", "Reservation", "My", iCalendar)
+                    @NavItem("My vehicles", "Vehicle", "Index", iCar)
+                    @NavItem("My invoices", "Invoice", "My", iReceipt)
+                    @NavItem("Live board", "Dashboard", "Board", iBoard)
+                }
+            </nav>
+        </aside>
+
+        <div class="ps-main">
+            <header class="ps-topbar">
+                <h1 class="ps-page-title">@ViewData["Title"]</h1>
+
+                <div class="ps-user">
+                    <div class="ps-user-text">
+                        <div class="ps-user-name">@displayName</div>
+                        <div class="ps-user-role">@role</div>
+                    </div>
+                    <span class="ps-avatar" aria-hidden="true">@initials</span>
+                    <form asp-area="Identity" asp-page="/Account/Logout"
+                          asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })"
+                          method="post" class="ms-2">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">Log out</button>
+                    </form>
+                </div>
+            </header>
+
+            <main class="ps-content" role="main">
+                @RenderBody()
+            </main>
         </div>
-    </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
+    </div>
+}
+else
+{
+    <header class="ps-public-nav">
+        <a class="ps-brand" href="@Url.Action("Index", "Home")">
+            <span class="ps-logo">P</span>
+            <span>ParkSmart</span>
+        </a>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm" asp-area="Identity" asp-page="/Account/Login">Log in</a>
+            <a class="btn btn-primary btn-sm" asp-area="Identity" asp-page="/Account/Register">Create account</a>
+        </div>
+    </header>
+    <main class="ps-public-content" role="main">
+        @RenderBody()
+    </main>
+}
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
+

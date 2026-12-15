@@ -1,8 +1,84 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model GarageSummaryDto
+@{
+    ViewData["Title"] = "Home";
+    var isAuth = User.Identity?.IsAuthenticated == true;
+    var isAdmin = User.IsInRole("Admin");
+    var isAttendant = User.IsInRole("Attendant");
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+@if (isAuth)
+{
+    <div class="ps-page-head">
+        <div>
+            <h2>Welcome to ParkSmart</h2>
+            <p>
+                @if (isAdmin) { <text>Manage your garages, prices and reports.</text> }
+                else if (isAttendant) { <text>Record vehicles entering and leaving the garage.</text> }
+                else { <text>Find a spot, reserve it in advance and arrive without searching.</text> }
+            </p>
+        </div>
+    </div>
+
+    @if (Model != null)
+    {
+        <h3 class="ps-card-title">@Model.GarageName right now</h3>
+        <div class="ps-stat-row">
+            <div class="ps-stat"><div class="ps-stat-value">@Model.Available</div><div class="ps-stat-label">Available</div></div>
+            <div class="ps-stat"><div class="ps-stat-value">@Model.Reserved</div><div class="ps-stat-label">Reserved</div></div>
+            <div class="ps-stat"><div class="ps-stat-value">@Model.Occupied</div><div class="ps-stat-label">Occupied</div></div>
+            <div class="ps-stat"><div class="ps-stat-value">@Model.OutOfService</div><div class="ps-stat-label">Out of service</div></div>
+        </div>
+    }
+
+    <h3 class="ps-card-title">Quick actions</h3>
+    <div class="ps-garage-grid">
+        @if (isAdmin)
+        {
+            <a class="ps-card text-decoration-none" asp-controller="Garage" asp-action="Index">
+                <strong>Garages</strong><div class="text-secondary">Floors, sections and spots</div>
+            </a>
+            <a class="ps-card text-decoration-none" asp-controller="Pricing" asp-action="Index">
+                <strong>Pricing rules</strong><div class="text-secondary">Rates, grace period and penalty</div>
+            </a>
+            <a class="ps-card text-decoration-none" asp-controller="Reports" asp-action="Index">
+                <strong>Reports</strong><div class="text-secondary">Revenue, occupancy and peak hours</div>
+            </a>
+            <a class="ps-card text-decoration-none" asp-controller="Staff" asp-action="Index">
+                <strong>Staff &amp; access</strong><div class="text-secondary">Attendant accounts</div>
+            </a>
+        }
+        else if (isAttendant)
+        {
+            <a class="ps-card text-decoration-none" asp-controller="Session" asp-action="Index">
+                <strong>Entry &amp; exit</strong><div class="text-secondary">Check vehicles in and out</div>
+            </a>
+        }
+        else
+        {
+            <a class="ps-card text-decoration-none" asp-controller="Garages" asp-action="Index">
+                <strong>Find a spot</strong><div class="text-secondary">Browse garages and reserve</div>
+            </a>
+            <a class="ps-card text-decoration-none" asp-controller="Reservation" asp-action="My">
+                <strong>My reservations</strong><div class="text-secondary">Countdown and cancellation</div>
+            </a>
+            <a class="ps-card text-decoration-none" asp-controller="Vehicle" asp-action="Index">
+                <strong>My vehicles</strong><div class="text-secondary">Plates you reserve with</div>
+            </a>
+            <a class="ps-card text-decoration-none" asp-controller="Invoice" asp-action="My">
+                <strong>My invoices</strong><div class="text-secondary">Your parking history</div>
+            </a>
+        }
+        <a class="ps-card text-decoration-none" asp-controller="Dashboard" asp-action="Board">
+            <strong>Live board</strong><div class="text-secondary">Availability, updated instantly</div>
+        </a>
+    </div>
+}
+else
+{
+    <div class="text-center py-5">
+        <h1 class="display-5 mb-3">ParkSmart</h1>
+        <p class="lead text-secondary mb-4">Reserve your parking spot in advance and see live availability.</p>
+        <a class="btn btn-primary me-2" asp-area="Identity" asp-page="/Account/Register">Create account</a>
+        <a class="btn btn-outline-secondary" asp-area="Identity" asp-page="/Account/Login">Log in</a>
+    </div>
+}

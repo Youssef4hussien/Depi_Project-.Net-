@@ -1,0 +1,52 @@
+@model GarageMapViewModel
+@{
+    ViewData["Title"] = "Live board";
+}
+
+<div data-live-garage="@Model.Summary.GarageId">
+    <div class="ps-page-head">
+        <div>
+            <h2>@Model.Summary.GarageName</h2>
+            <p>Live parking availability <span class="ps-live-pill" data-live-state>Connecting</span></p>
+        </div>
+    </div>
+
+    <div class="ps-stat-row">
+        <div class="ps-stat"><div class="ps-stat-value" data-count="available">@Model.Summary.Available</div><div class="ps-stat-label">Available</div></div>
+        <div class="ps-stat"><div class="ps-stat-value" data-count="reserved">@Model.Summary.Reserved</div><div class="ps-stat-label">Reserved</div></div>
+        <div class="ps-stat"><div class="ps-stat-value" data-count="occupied">@Model.Summary.Occupied</div><div class="ps-stat-label">Occupied</div></div>
+        <div class="ps-stat"><div class="ps-stat-value" data-count="outofservice">@Model.Summary.OutOfService</div><div class="ps-stat-label">Out of service</div></div>
+    </div>
+
+    <div class="row g-4">
+        @foreach (var floor in Model.Slots.GroupBy(s => new { s.FloorNumber, s.FloorName }).OrderBy(g => g.Key.FloorNumber))
+        {
+            <div class="col-xl-6">
+                <div class="ps-card h-100">
+                    <h3 class="ps-card-title">
+                        @floor.Key.FloorName
+                        <span class="text-secondary fw-normal">- <span data-floor-free="@floor.Key.FloorNumber">@(floor.Count(x => x.Status == SlotStatus.Available))</span> free</span>
+                    </h3>
+                    <div class="ps-spot-grid">
+                        @foreach (var slot in floor)
+                        {
+                            <partial name="_SlotTile" model="slot" />
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="ps-legend mt-4">
+        <span class="ps-status available">Available</span>
+        <span class="ps-status reserved">Reserved</span>
+        <span class="ps-status occupied">Occupied</span>
+        <span class="ps-status outofservice">Out of service</span>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+    <script src="~/js/live-board.js" asp-append-version="true"></script>
+}

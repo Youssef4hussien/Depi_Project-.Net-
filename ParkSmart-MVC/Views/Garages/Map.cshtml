@@ -1,0 +1,122 @@
+@model GarageMapViewModel
+@{
+    ViewData["Title"] = Model.Summary.GarageName;
+}
+
+<partial name="_Alerts" />
+
+<div data-live-garage="@Model.Summary.GarageId">
+    <div class="ps-page-head">
+        <div>
+            <h2>@Model.Summary.GarageName</h2>
+            <p>Pick an available spot to reserve it. <span class="ps-live-pill" data-live-state>Connecting</span></p>
+        </div>
+    </div>
+
+    <div class="ps-stat-row">
+        <div class="ps-stat"><div class="ps-stat-value" data-count="available">@Model.Summary.Available</div><div class="ps-stat-label">Available</div></div>
+        <div class="ps-stat"><div class="ps-stat-value" data-count="reserved">@Model.Summary.Reserved</div><div class="ps-stat-label">Reserved</div></div>
+        <div class="ps-stat"><div class="ps-stat-value" data-count="occupied">@Model.Summary.Occupied</div><div class="ps-stat-label">Occupied</div></div>
+        <div class="ps-stat"><div class="ps-stat-value" data-count="outofservice">@Model.Summary.OutOfService</div><div class="ps-stat-label">Out of service</div></div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            @foreach (var floor in Model.Slots.GroupBy(s => new { s.FloorNumber, s.FloorName }).OrderBy(g => g.Key.FloorNumber))
+            {
+                <div class="ps-card mb-4">
+                    <h3 class="ps-card-title">
+                        @floor.Key.FloorName
+                        <span class="text-secondary fw-normal">- <span data-floor-free="@floor.Key.FloorNumber">@(floor.Count(x => x.Status == SlotStatus.Available))</span> free</span>
+                    </h3>
+
+                    @foreach (var secGroup in floor.GroupBy(x => x.SectionName))
+                    {
+                        <div class="fw-semibold text-secondary mb-2">Section @secGroup.Key</div>
+                        <div class="ps-spot-grid mb-3">
+                            @foreach (var slot in secGroup)
+                            {
+                                <partial name="_SlotTile" model="slot" />
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-4">
+            <div class="ps-card mb-4">
+                <h3 class="ps-card-title">Legend</h3>
+                <div class="ps-legend mb-0">
+                    <span class="ps-status available">Available</span>
+                    <span class="ps-status reserved">Reserved</span>
+                    <span class="ps-status occupied">Occupied</span>
+                    <span class="ps-status outofservice">Out of service</span>
+                </div>
+            </div>
+
+            <div class="ps-card" id="spotPanel" data-reserve-url="@Url.Action("Create", "Reservation")">
+                <h3 class="ps-card-title">Selected spot</h3>
+                <div id="panelEmpty" class="text-secondary">Select an available spot on the map.</div>
+                <div id="panelInfo" class="d-none">
+                    <div class="display-6 fw-bold" id="panelSlot"></div>
+                    <div class="text-secondary mb-3" id="panelType"></div>
+                    @if (Model.CanReserve)
+                    {
+                        <a id="panelBtn" class="btn btn-primary w-100" href="#">Reserve this spot</a>
+                    }
+                    else
+                    {
+                        <p class="text-secondary mb-0">Only drivers can reserve spots.</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+    <script src="~/js/live-board.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            const panel = document.getElementById("spotPanel");
+            const empty = document.getElementById("panelEmpty");
+            const info = document.getElementById("panelInfo");
+            const slotEl = document.getElementById("panelSlot");
+            const typeEl = document.getElementById("panelType");
+            const btn = document.getElementById("panelBtn");
+            let selected = null;
+
+            function clearSelection() {
+                if (selected) selected.classList.remove("selected");
+                selected = null;
+                empty.classList.remove("d-none");
+                info.classList.add("d-none");
+            }
+
+            document.addEventListener("click", function (e) {
+                const tile = e.target.closest(".ps-spot");
+                if (!tile || !tile.classList.contains("available")) return;
+
+                if (selected) selected.classList.remove("selected");
+                selected = tile;
+                tile.classList.add("selected");
+
+                slotEl.textContent = tile.dataset.slotNumber;
+                typeEl.textContent = tile.dataset.slotType + " spot";
+                if (btn) btn.href = panel.dataset.reserveUrl + "?slotId=" + tile.dataset.slotId;
+
+                empty.classList.add("d-none");
+                info.classList.remove("d-none");
+            });
+
+            // If the selected spot is taken by someone else, clear the selection
+            document.addEventListener("slot-updated", function (e) {
+                if (selected && selected.dataset.slotId == e.detail.slotId && e.detail.status !== "Available") {
+                    clearSelection();
+                }
+            });
+        })();
+    </script>
+}

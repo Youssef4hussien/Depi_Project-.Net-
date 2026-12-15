@@ -1,0 +1,65 @@
+@model InvoiceDto
+@{
+    ViewData["Title"] = "Invoice #" + Model.Id;
+    var duration = Model.Duration;
+    var isStaff = User.IsInRole("Admin") || User.IsInRole("Attendant");
+}
+
+@section Head {
+    <link rel="stylesheet" href="~/css/invoice.css" asp-append-version="true" />
+}
+
+<partial name="_Alerts" />
+
+<div class="ps-card ps-invoice">
+    <div class="ps-invoice-head">
+        <div>
+            <div class="ps-invoice-brand">ParkSmart</div>
+            <div class="text-secondary">@Model.GarageName</div>
+        </div>
+        <div class="text-end">
+            <div class="fw-bold fs-5">Invoice #@Model.Id</div>
+            <div class="text-secondary">@(Model.PaidAtLocal?.ToString("g"))</div>
+        </div>
+    </div>
+
+    <div class="ps-invoice-grid">
+        <div><span>Spot</span><strong>@Model.SlotNumber (@Model.FloorName)</strong></div>
+        <div><span>Vehicle</span><strong>@Model.PlateNumber</strong></div>
+        @if (isStaff)
+        {
+            <div><span>Driver</span><strong>@Model.DriverName</strong></div>
+        }
+        <div><span>Entry</span><strong>@Model.EntryTimeLocal.ToString("g")</strong></div>
+        <div><span>Exit</span><strong>@(Model.ExitTimeLocal?.ToString("g"))</strong></div>
+        <div><span>Duration</span><strong>@((int)duration.TotalHours)h @duration.Minutes min</strong></div>
+    </div>
+
+    <table class="ps-invoice-table">
+        <tbody>
+            <tr><td>Billed hours</td><td>@Model.BilledHours</td></tr>
+            <tr><td>Hourly rate</td><td>EGP @Model.HourlyRate.ToString("0.00")</td></tr>
+            <tr><td>Amount</td><td>EGP @Model.Amount.ToString("0.00")</td></tr>
+            <tr><td>Penalty</td><td>EGP @Model.Penalty.ToString("0.00")</td></tr>
+            <tr class="total"><td>Total</td><td>EGP @Model.Total.ToString("0.00")</td></tr>
+            <tr><td>Payment method</td><td>@Model.PaymentMethod</td></tr>
+        </tbody>
+    </table>
+
+    @if (Model.BilledHours == 0)
+    {
+        <p class="text-secondary mt-3 mb-0">This stay was within the free grace period.</p>
+    }
+
+    <div class="d-flex gap-2 mt-4 no-print">
+        <button type="button" class="btn btn-primary" onclick="window.print()">Print</button>
+        @if (isStaff)
+        {
+            <a class="btn btn-outline-secondary" asp-controller="Session" asp-action="Index">Back to gate</a>
+        }
+        else
+        {
+            <a class="btn btn-outline-secondary" asp-action="My">My invoices</a>
+        }
+    </div>
+</div>
