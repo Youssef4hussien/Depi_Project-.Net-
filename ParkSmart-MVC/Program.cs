@@ -1,3 +1,4 @@
+
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ParkSmart_MVC.BackgroundServices;
@@ -6,33 +7,32 @@ using ParkSmart_MVC.Hubs;
 using ParkSmart_MVC.Models;
 using ParkSmart_MVC.Services;
 
-// Use one culture everywhere so numbers like 20.5 always parse and print the same way
 var appCulture = new System.Globalization.CultureInfo("en-US");
 System.Globalization.CultureInfo.DefaultThreadCurrentCulture = appCulture;
 System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = appCulture;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Database (SQL Server)
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
+
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-// Identity with roles (Admin / Attendant / Customer)
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
-    {
-        options.SignIn.RequireConfirmedAccount = false;
-        options.User.RequireUniqueEmail = true;
-        options.Password.RequiredLength = 6;
-        options.Password.RequireDigit = true;
-        options.Password.RequireLowercase = true;
-        options.Password.RequireUppercase = true;
-        options.Password.RequireNonAlphanumeric = false;
-    })
-    .AddRoles<IdentityRole>()
-    .AddEntityFrameworkStores<ApplicationDbContext>();
+{
+    options.SignIn.RequireConfirmedAccount = false;
+    options.User.RequireUniqueEmail = true;
+    options.Password.RequiredLength = 6;
+    options.Password.RequireDigit = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireNonAlphanumeric = false;
+})
+.AddRoles<IdentityRole>()
+.AddEntityFrameworkStores<ApplicationDbContext>();
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -43,8 +43,9 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddControllersWithViews();
 builder.Services.AddSignalR();
 
-// Business services
-builder.Services.Configure<ReservationOptions>(builder.Configuration.GetSection(ReservationOptions.Section));
+builder.Services.Configure<ReservationOptions>(
+    builder.Configuration.GetSection(ReservationOptions.Section));
+
 builder.Services.AddScoped<ISlotService, SlotService>();
 builder.Services.AddScoped<IPricingService, PricingService>();
 builder.Services.AddScoped<IReservationService, ReservationService>();
@@ -54,6 +55,7 @@ builder.Services.AddScoped<IGarageQueryService, GarageQueryService>();
 builder.Services.AddScoped<IInvoiceService, InvoiceService>();
 builder.Services.AddScoped<IGarageAdminService, GarageAdminService>();
 builder.Services.AddScoped<IReportService, ReportService>();
+
 builder.Services.AddHostedService<ReservationExpiryService>();
 
 var app = builder.Build();

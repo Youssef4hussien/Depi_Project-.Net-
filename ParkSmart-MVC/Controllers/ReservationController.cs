@@ -1,3 +1,4 @@
+
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -17,8 +18,10 @@ public class ReservationController : Controller
     private readonly ReservationOptions _options;
 
     public ReservationController(
-        IReservationService reservations, IVehicleService vehicles,
-        IGarageQueryService garages, IOptions<ReservationOptions> options)
+        IReservationService reservations,
+        IVehicleService vehicles,
+        IGarageQueryService garages,
+        IOptions<ReservationOptions> options)
     {
         _reservations = reservations;
         _vehicles = vehicles;
@@ -26,13 +29,16 @@ public class ReservationController : Controller
         _options = options.Value;
     }
 
-    private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+    private string UserId =>
+        User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
     [HttpGet]
     public async Task<IActionResult> Create(int slotId)
     {
         var slot = await _garages.GetSlotDetailAsync(slotId);
-        if (slot == null) return NotFound();
+
+        if (slot == null)
+            return NotFound();
 
         if (slot.Status != SlotStatus.Available)
         {
@@ -41,6 +47,7 @@ public class ReservationController : Controller
         }
 
         var vehicles = await _vehicles.GetUserVehiclesAsync(UserId);
+
         if (vehicles.Count == 0)
         {
             TempData["Error"] = "Add a vehicle first, then reserve your spot.";
@@ -63,7 +70,9 @@ public class ReservationController : Controller
         if (!result.Success)
         {
             TempData["Error"] = result.Error;
+
             var slot = await _garages.GetSlotDetailAsync(slotId);
+
             return slot == null
                 ? RedirectToAction("Index", "Garages")
                 : RedirectToAction("Map", "Garages", new { id = slot.GarageId });
@@ -73,15 +82,22 @@ public class ReservationController : Controller
         return RedirectToAction(nameof(My));
     }
 
-    public async Task<IActionResult> My() =>
-        View(await _reservations.GetUserReservationsAsync(UserId));
+    [HttpGet]
+    public async Task<IActionResult> My()
+    {
+        return View(await _reservations.GetUserReservationsAsync(UserId));
+    }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel(int id)
     {
         var result = await _reservations.CancelAsync(UserId, id);
-        if (result.Success) TempData["Success"] = "Reservation cancelled.";
-        else TempData["Error"] = result.Error;
+
+        if (result.Success)
+            TempData["Success"] = "Reservation cancelled.";
+        else
+            TempData["Error"] = result.Error;
+
         return RedirectToAction(nameof(My));
     }
 }

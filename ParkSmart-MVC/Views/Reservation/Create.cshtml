@@ -1,39 +1,63 @@
-@model ReservationCreateViewModel
+
+@model ParkSmart_MVC.Models.ViewModels.ReservationCreateViewModel
+
 @{
     ViewData["Title"] = "Reserve a spot";
 }
 
+<div class="ps-page-head">
+    <div>
+        <h2>Reserve a spot</h2>
+        <p>
+            The spot is held for @Model.HoldMinutes minutes.
+            If you do not arrive in time, the reservation is cancelled automatically.
+        </p>
+    </div>
+</div>
+
 <partial name="_Alerts" />
 
-<div class="ps-card" style="max-width:560px">
-    <h3 class="ps-card-title">Reserve spot @Model.Slot.SlotNumber</h3>
+<div class="ps-card" style="max-width: 560px;">
+    <dl class="row mb-4">
+        <dt class="col-sm-4">Garage</dt>
+        <dd class="col-sm-8">@Model.Slot.GarageName</dd>
 
-    <div class="mb-3 text-secondary">
-        @Model.Slot.GarageName - @Model.Slot.FloorName, Section @Model.Slot.SectionName
-        <br />@Model.Slot.SlotType spot - EGP @Model.Slot.HourlyRate.ToString("0.##") / hr
-    </div>
+        <dt class="col-sm-4">Spot</dt>
+        <dd class="col-sm-8">@Model.Slot.SlotNumber</dd>
 
-    <form asp-action="Create" method="post">
-        <input type="hidden" name="slotId" value="@Model.Slot.Id" />
+        <dt class="col-sm-4">Status</dt>
+        <dd class="col-sm-8">@Model.Slot.Status</dd>
+    </dl>
 
-        <div class="mb-3">
-            <label for="vehicleId" class="form-label">Vehicle</label>
-            <select id="vehicleId" name="vehicleId" class="form-select">
-                @foreach (var v in Model.Vehicles)
-                {
-                    <option value="@v.Id">@v.PlateNumber@(string.IsNullOrWhiteSpace(v.Model) ? "" : " - " + v.Model)</option>
-                }
-            </select>
+    @if (Model.Vehicles.Count == 0)
+    {
+        <div class="alert alert-warning mb-0">
+            You have no vehicles yet. Add a vehicle first, then come back to reserve.
         </div>
+    }
+    else
+    {
+        <form asp-action="Create" method="post">
+            <input type="hidden" name="slotId" value="@Model.Slot.Id" />
 
-        <p class="text-secondary">
-            The spot is held for @Model.HoldMinutes minutes after you confirm. If you do not arrive in time,
-            the reservation expires and the spot is released.
-        </p>
+            <div class="mb-3">
+                <label for="vehicleId" class="form-label">Choose your vehicle</label>
 
-        <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-primary">Reserve spot @Model.Slot.SlotNumber</button>
-            <a class="btn btn-outline-secondary" asp-controller="Garages" asp-action="Map" asp-route-id="@Model.Slot.GarageId">Back to map</a>
-        </div>
-    </form>
+                <select id="vehicleId" name="vehicleId" class="form-select" required>
+                    <option value="">Choose your vehicle...</option>
+
+                    @foreach (var vehicle in Model.Vehicles)
+                    {
+                        <option value="@vehicle.Id">
+                            @vehicle.PlateNumber
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Confirm reservation
+            </button>
+        </form>
+    }
 </div>

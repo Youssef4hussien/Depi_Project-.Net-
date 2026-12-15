@@ -1,9 +1,12 @@
+
 using Microsoft.Extensions.Options;
 using ParkSmart_MVC.Services;
 
 namespace ParkSmart_MVC.BackgroundServices;
 
-/// <summary>Expires reservations whose hold time has run out and frees their spots.</summary>
+/// <summary>
+/// Expires reservations whose hold time has run out and frees their spots.
+/// </summary>
 public class ReservationExpiryService : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
@@ -22,17 +25,20 @@ public class ReservationExpiryService : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var interval = TimeSpan.FromSeconds(Math.Max(5, _options.ExpiryCheckIntervalSeconds));
+        var interval = TimeSpan.FromSeconds(
+            Math.Max(5, _options.ExpiryCheckIntervalSeconds));
 
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
-                // DbContext is scoped, so use a new scope for every cycle.
                 using var scope = _scopeFactory.CreateScope();
-                var reservations = scope.ServiceProvider.GetRequiredService<IReservationService>();
+
+                var reservations = scope.ServiceProvider
+                    .GetRequiredService<IReservationService>();
 
                 var count = await reservations.ExpireDueReservationsAsync(stoppingToken);
+
                 if (count > 0)
                     _logger.LogInformation("Expired {Count} reservation(s).", count);
             }
@@ -41,8 +47,14 @@ public class ReservationExpiryService : BackgroundService
                 _logger.LogError(ex, "Error while expiring reservations.");
             }
 
-            try { await Task.Delay(interval, stoppingToken); }
-            catch (OperationCanceledException) { break; }
+            try
+            {
+                await Task.Delay(interval, stoppingToken);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
         }
     }
 }

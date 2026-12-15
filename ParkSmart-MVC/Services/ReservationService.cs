@@ -1,3 +1,5 @@
+
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using ParkSmart_MVC.Data;
 using ParkSmart_MVC.Models;
@@ -9,8 +11,6 @@ public interface IReservationService
     Task<Result<Reservation>> ReserveAsync(string userId, int slotId, int vehicleId);
     Task<Result> CancelAsync(string userId, int reservationId);
     Task<List<ReservationDto>> GetUserReservationsAsync(string userId);
-
-    /// <summary>Expires every active reservation whose time has run out. Returns how many were expired.</summary>
     Task<int> ExpireDueReservationsAsync(CancellationToken ct = default);
 }
 
@@ -20,43 +20,51 @@ public class ReservationService : IReservationService
     private readonly ISlotService _slots;
     private readonly ReservationOptions _options;
 
-    public ReservationService(ApplicationDbContext db, ISlotService slots, IOptions<ReservationOptions> options)
+    public ReservationService(
+        ApplicationDbContext db,
+        ISlotService slots,
+        IOptions<ReservationOptions> options)
     {
         _db = db;
         _slots = slots;
         _options = options.Value;
     }
 
-    public async Task<Result<Reservation>> ReserveAsync(string userId, int slotId, int vehicleId)
+    public async Task<Result<Reservation>> ReserveAsync(
+        string userId, int slotId, int vehicleId)
     {
-        // 1) The vehicle must belong to the driver
         var vehicle = await _db.Vehicles.AsNoTracking()
             .FirstOrDefaultAsync(v => v.Id == vehicleId && v.UserId == userId);
+
         if (vehicle == null)
             return Result<Reservation>.Fail("Vehicle not found.");
 
-        // 2) Business rules: reservation limit, one active reservation per vehicle
         var activeCount = await _db.Reservations
-            .CountAsync(r => r.UserId == userId && r.Status == ReservationStatus.Active);
+            .CountAsync(r => r.UserId == userId &&
+                             r.Status == ReservationStatus.Active);
+
         if (activeCount >= _options.MaxActiveReservationsPerUser)
             return Result<Reservation>.Fail(
                 $"You can have at most {_options.MaxActiveReservationsPerUser} active reservations.");
 
         var vehicleBusy = await _db.Reservations.AnyAsync(r =>
             r.VehicleId == vehicleId &&
-            (r.Status == ReservationStatus.Active || r.Status == ReservationStatus.CheckedIn));
-        if (vehicleBusy)
-            return Result<Reservation>.Fail("This vehicle already has an active reservation or session.");
+            (r.Status == ReservationStatus.Active ||
+             r.Status == ReservationStatus.CheckedIn));
 
-        // 3) The spot must be available
-        var slot = await _db.ParkingSlots.FirstOrDefaultAsync(s => s.Id == slotId);
+        if (vehicleBusy)
+            return Result<Reservation>.Fail(
+                "This vehicle already has an active reservation or session.");
+
+        var slot = await _db.ParkingSlots
+            .FirstOrDefaultAsync(s => s.Id == slotId);
+
         if (slot == null)
             return Result<Reservation>.Fail("Spot not found.");
+
         if (slot.Status != SlotStatus.Available)
             return Result<Reservation>.Fail("This spot is not available.");
 
-        // 4) Reserve. The slot's RowVersion makes SaveChanges fail if someone else
-        //    changed the spot after we loaded it (prevents double booking).
         var now = DateTime.UtcNow;
         slot.Status = SlotStatus.Reserved;
 
@@ -69,6 +77,7 @@ public class ReservationService : IReservationService
             ExpiresAt = now.AddMinutes(_options.HoldMinutes),
             Status = ReservationStatus.Active
         };
+
         _db.Reservations.Add(reservation);
 
         try
@@ -77,7 +86,8 @@ public class ReservationService : IReservationService
         }
         catch (DbUpdateConcurrencyException)
         {
-            return Result<Reservation>.Fail("This spot was just taken. Please choose another.");
+            return Result<Reservation>.Fail(
+                "This spot was just taken. Please choose another.");
         }
 
         await _slots.BroadcastAsync(slotId);
@@ -88,14 +98,18 @@ public class ReservationService : IReservationService
     {
         var reservation = await _db.Reservations
             .Include(r => r.Slot)
-            .FirstOrDefaultAsync(r => r.Id == reservationId && r.UserId == userId);
+            .FirstOrDefaultAsync(r =>
+                r.Id == reservationId && r.UserId == userId);
 
         if (reservation == null)
             return Result.Fail("Reservation not found.");
+
         if (reservation.Status != ReservationStatus.Active)
-            return Result.Fail("Only an active reservation can be cancelled (before check-in).");
+            return Result.Fail(
+                "Only an active reservation can be cancelled (before check-in).");
 
         reservation.Status = ReservationStatus.Cancelled;
+
         if (reservation.Slot.Status == SlotStatus.Reserved)
             reservation.Slot.Status = SlotStatus.Available;
 
@@ -105,7 +119,8 @@ public class ReservationService : IReservationService
         }
         catch (DbUpdateConcurrencyException)
         {
-            return Result.Fail("The reservation just changed. Please refresh and try again.");
+            return Result.Fail(
+                "The reservation just changed. Please refresh and try again.");
         }
 
         await _slots.BroadcastAsync(reservation.SlotId);
@@ -127,12 +142,14 @@ public class ReservationService : IReservationService
                 r.ExpiresAt))
             .ToListAsync();
 
-    public async Task<int> ExpireDueReservationsAsync(CancellationToken ct = default)
+    public async Task<int> ExpireDueReservationsAsync(
+        CancellationToken ct = default)
     {
         var now = DateTime.UtcNow;
 
         var dueIds = await _db.Reservations.AsNoTracking()
-            .Where(r => r.Status == ReservationStatus.Active && r.ExpiresAt <= now)
+            .Where(r => r.Status == ReservationStatus.Active &&
+                        r.ExpiresAt <= now)
             .Select(r => r.Id)
             .ToListAsync(ct);
 
@@ -144,10 +161,15 @@ public class ReservationService : IReservationService
 
             var reservation = await _db.Reservations
                 .Include(r => r.Slot)
-                .FirstOrDefaultAsync(r => r.Id == id && r.Status == ReservationStatus.Active, ct);
-            if (reservation == null) continue;
+                .FirstOrDefaultAsync(r =>
+                    r.Id == id &&
+                    r.Status == ReservationStatus.Active, ct);
+
+            if (reservation == null)
+                continue;
 
             reservation.Status = ReservationStatus.Expired;
+
             if (reservation.Slot.Status == SlotStatus.Reserved)
                 reservation.Slot.Status = SlotStatus.Available;
 
@@ -159,7 +181,6 @@ public class ReservationService : IReservationService
             }
             catch (DbUpdateConcurrencyException)
             {
-                // The spot changed at the same moment (for example a check-in). Skip; next cycle retries.
                 _db.ChangeTracker.Clear();
             }
         }

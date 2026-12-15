@@ -1,34 +1,32 @@
-// Countdown for every element with data-countdown and data-expires (UTC ISO date).
+// Countdown timers for "My reservations".
+// Each element needs class "js-countdown" and data-expires = UTC ISO-8601 time from the server.
+// The time left is calculated from the server's ExpiresAt, so it stays correct after a page refresh.
 (function () {
-    const timers = document.querySelectorAll("[data-countdown]");
-    if (!timers.length) return;
-
     function format(ms) {
-        const total = Math.max(0, Math.floor(ms / 1000));
-        const m = Math.floor(total / 60);
-        const s = total % 60;
+        const totalSeconds = Math.floor(ms / 1000);
+        const m = Math.floor(totalSeconds / 60);
+        const s = totalSeconds % 60;
         return m + ":" + String(s).padStart(2, "0");
     }
 
-    timers.forEach(function (el) {
+    function start(el) {
         const end = new Date(el.dataset.expires).getTime();
-        let reloaded = false;
 
         function tick() {
             const diff = end - Date.now();
             if (diff <= 0) {
-                el.textContent = "0:00";
-                if (!reloaded) {
-                    reloaded = true;
-                    // Give the server a moment to expire the reservation, then refresh the page.
-                    setTimeout(function () { location.reload(); }, 35000);
-                }
+                clearInterval(timer);
+                el.textContent = "Time is up";
+                el.classList.add("text-danger");
                 return;
             }
             el.textContent = format(diff);
+            el.classList.toggle("text-danger", diff < 60000); // last minute in red
         }
 
+        const timer = setInterval(tick, 1000);
         tick();
-        setInterval(tick, 1000);
-    });
+    }
+
+    document.querySelectorAll(".js-countdown").forEach(start);
 })();
